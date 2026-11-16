@@ -1,3 +1,5 @@
 .env
 data.json
 data-*.json
+
+hent.log
