@@ -1,5 +1,13 @@
-.env
-data.json
-data-*.json
+# Filer og mapper som Git skal ignorere (aldrig komme med i et commit).
 
+# .env indeholder den hemmelige API-nøgle (SALLING_TOKEN).
+# Hvorfor: nøglen må aldrig ligge i Git eller på GitHub, hvor andre kan se den.
+.env
+
+# Alle målinger fra API'et (data/ÅÅÅÅ-MM-DD/TTMM.json og data/fejl/).
+# Hvorfor: rådata fylder meget og ændrer sig ved hver kørsel - de hører ikke til i kildekoden.
+data/
+
+# Logfilen som hent.sh skriver én linje i pr. kørsel.
+# Hvorfor: den er lokal driftsinformation og ændrer sig hele tiden.
 hent.log

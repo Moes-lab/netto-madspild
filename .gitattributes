@@ -1,1 +1,3 @@
+# Alle .sh-filer er tekst og skal altid have LF-linjeskift (Unix), også på Windows.
+# Hvorfor: bash fejler på CRLF-linjeskift (Windows), fx "$'\r': command not found".
 *.sh text eol=lf
