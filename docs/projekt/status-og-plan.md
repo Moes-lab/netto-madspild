@@ -54,8 +54,8 @@
 | 6 | ER-diagram og datamodel | ✅ Færdig 27/11 ([Datamodel](../data/datamodel.md), FigJam-siden *ER-diagram*) |
 | 7 | Dashboard med grafer | ✅ Færdig 27/11: eget dashboard i Next.js i stedet for Tableau ([Dashboard](../teknik/dashboard.md)) |
 | 8 | Løsningsmodel for dataindhentning (dataflow) | ✅ Færdig 27/11 ([Dataflow](../data/dataflow.md), FigJam-siden *Dataflow*) |
-| 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ⬜ Næste |
-| 10 | Databasevalg og OpenAPI | ⬜ |
+| 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ✅ Færdig 27/11 ([Arkitektur](../teknik/arkitektur.md), FigJam-siden *Arkitektur*) |
+| 10 | Databasevalg og OpenAPI | ⬜ Næste |
 | 11 | Brugerrejse | ⬜ |
 | 12 | Spec Kit og samlet øve-rapport | ⬜ |
 

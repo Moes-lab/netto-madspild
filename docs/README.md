@@ -68,6 +68,7 @@ Detaljer: [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) · [M�
 |---|---|
 | [Teknisk opsætning](teknik/teknisk-opsaetning.md) | Mappen, `hent.sh` trin for trin, databaser og Git-status |
 | [Kommandoer](teknik/kommandoer.md) | De kommandoer, der bruges i hverdagen |
+| [Arkitektur](teknik/arkitektur.md) | Nettos arkitektur (decisions, boundaries, conventions), vores tre lag, et request trin for trin, kvalitetsattributter og svagheder |
 | [Dashboard](teknik/dashboard.md) | Projektets eget dashboard i Next.js: grafer, opbygning, start og stop |
 | [Tableau](teknik/tableau.md) | Sådan forbindes Tableau til data, og den første graf |
 | [Fejlfinding](teknik/fejlfinding.md) | Alle fejl, vi har mødt, og hvordan de blev løst |
