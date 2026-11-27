@@ -39,6 +39,7 @@ Detaljer: [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) · [M�
 | Dokument | Indhold |
 |---|---|
 | [AS-IS-analysen](analyse/as-is-analyse.md) | Processen trin for trin, Lean, P1–P5, 5 Whys på P1, P4 og P5, RACI |
+| [TO-BE med Madspilds-radaren](analyse/to-be-analyse.md) | Den fremtidige proces: hvad er ændret, opgaverne, antagelser og risici |
 | [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) | Kort overblik: P1–P5 → RC1, RC4, RC5 og den røde tråd |
 | [SIPOC](analyse/sipoc.md) | Leverandører, input, 12 procestrin, output, kunder og waste |
 | [Business Model Canvas](analyse/bmc.md) | Netto's forretningsmodel (højre side udfyldt) |
@@ -90,6 +91,7 @@ Detaljer: [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) · [M�
 | `data/` | Rådata: én JSON-fil pr. måling i `data/ÅÅÅÅ-MM-DD/TTMM.json` (ikke i Git) |
 | `scripts/lav_csv.py` | Laver alle målinger om til `export/maalinger.csv` til Tableau |
 | `docs/bpmn/AS-IS_Nedmaerkning.bpmn` | AS-IS-processen i BPMN (åbnes i Camunda Modeler) |
+| `docs/bpmn/TO-BE_Nedmaerkning.bpmn` | TO-BE-processen med Madspilds-radaren (åbnes i Camunda Modeler) |
 | `docs/sql/schema.sql` | Databaseskemaet til MySQL |
 | `postgres-drizzle/` | Samme data i PostgreSQL med Drizzle |
 
