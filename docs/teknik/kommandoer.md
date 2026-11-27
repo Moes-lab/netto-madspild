@@ -22,11 +22,15 @@
 
 | Hvad | Kommando | Terminal |
 |---|---|---|
-| Hent en måling | `./hent.sh` | Git Bash |
+| Hent en måling og opdatér databasen | `./opdater.sh` | Git Bash |
+| Kun hent en måling (uden database) | `./hent.sh` | Git Bash |
+| Se de seneste automatiske kørsler | `tail -5 opdater.log` | Git Bash |
 | Se de seneste kørsler | `tail -5 hent.log` | Git Bash |
 | Lav CSV til Tableau | `python scripts/lav_csv.py` | Git Bash eller PowerShell |
 
 `hent.sh` gemmer målingen i `data/ÅÅÅÅ-MM-DD/TTMM.json` og skriver én linje i `hent.log`. Går noget galt, gemmes svaret i `data/fejl/`, og linjen i loggen starter med `FEJL`. Kører man to gange i samme minut, får den nye fil sekunder på navnet. Intet bliver overskrevet.
+
+`opdater.sh` køres også automatisk hver time fra kl. 7 til 22 af opgaven "Madspilds-radaren opdater" i Windows Opgavestyring, se [Tableau](tableau.md#live-forbindelse-til-postgresql-opdaterer-selv).
 
 `lav_csv.py` skriver `export/maalinger.csv` og slutter med fx `Færdig: 1032 rækker fra 17 målinger`.
 

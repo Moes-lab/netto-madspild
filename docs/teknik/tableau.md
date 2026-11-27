@@ -53,22 +53,51 @@ Filtre: butik, dato og kategori.
 
 ---
 
-## Senere: forbind direkte til PostgreSQL
+## Live forbindelse til PostgreSQL (opdaterer selv)
 
-Når databasen kører (`docker compose up -d` i `postgres-drizzle/`):
+Sådan hænger det sammen:
 
-| Felt i Tableau | Værdi |
+```mermaid
+flowchart LR
+    W["Windows Opgavestyring<br/>hver time 7–22"] --> O["opdater.sh"]
+    O --> H["hent.sh<br/>ny JSON-fil i data/"]
+    O --> S["npm run seed<br/>nye rækker i PostgreSQL"]
+    O --> V["view tableau_maalinger"]
+    V --> T["Tableau (live)"]
+```
+
+| Del | Hvad den gør |
 |---|---|
-| Connector | PostgreSQL |
-| Server | `localhost` |
-| Port | `5434` |
-| Database | `netto` |
-| Username | `netto` |
-| Password | Fra `postgres-drizzle/.env`. Skrives selv og deles ikke |
+| **Opgaven "Madspilds-radaren opdater"** | Windows Opgavestyring kører `opdater.sh` hver time fra kl. 7 til 22. Kører også på batteri. Er computeren slukket, køres den, når den tændes igen |
+| **`opdater.sh`** | Kører `hent.sh`, indlæser alle nye målinger i PostgreSQL (`npm run seed`) og opdaterer viewet. Skriver én linje i `opdater.log` |
+| **Viewet `tableau_maalinger`** | Færdig tabel til Tableau med danske kolonnenavne, dansk tid, kategori, rabatniveau, `er_koed` og `testkoersel`. SQL'en ligger i `postgres-drizzle/sql/tableau_maalinger.sql` |
+| **`tableau/Netto-maalinger.tds`** | Tableau-datakilde med **live** forbindelse til viewet. Ingen adgangskode i filen |
+| **Containeren `netto-postgres`** | Har `restart: unless-stopped`, så den starter selv, når Docker Desktop starter |
 
-Træk `measurement`, `store` og `product` ind, og forbind dem på `store_id` og `ean`. Husk, at tiderne i databasen er UTC, se [Datamodel](../data/datamodel.md#tidszoner-i-postgresql).
+### Første gang i Tableau
 
----
+1. Dobbeltklik på `tableau/Netto-maalinger.tds`.
+2. Skriv adgangskoden fra `postgres-drizzle/.env`, og tryk **Sign In**. Beder Tableau om en driver, så hent PostgreSQL-driveren fra Tableaus driverside og prøv igen.
+3. Tjek, at der står **Live** øverst til højre på datakildesiden (ikke Extract).
+4. Lav filteret **testkoersel = False** og læg det på *Data Source Filters*, så testkørslerne aldrig kommer med.
+5. Byg graferne, og gem projektet som `export/Netto-dashboard.twb` (ikke `.twbx`, så data ikke pakkes ind i filen).
+
+### Hvad "opdaterer selv" betyder
+
+- **Data i databasen** opdateres automatisk hver time.
+- **Tableau Desktop** henter de nyeste data, hver gang du åbner projektet. Har du det åbent, så tryk **F5** (eller *Data → Refresh*).
+- Automatisk opdatering af et dashboard, der ligger online, kræver Tableau Cloud eller Server og Tableau Bridge, fordi databasen kun findes på din computer. Det er ikke sat op.
+
+> [!IMPORTANT]
+> Computeren skal være tændt, og Docker Desktop skal køre. Slå **"Start Docker Desktop when you sign in"** til i Docker Desktops indstillinger. Kører databasen ikke, gemmes målingen stadig som JSON-fil og kommer med i databasen ved næste kørsel.
+
+### Slå automatikken fra eller til
+
+```powershell
+Disable-ScheduledTask -TaskName "Madspilds-radaren opdater"   # pause
+Enable-ScheduledTask  -TaskName "Madspilds-radaren opdater"   # start igen
+Start-ScheduledTask   -TaskName "Madspilds-radaren opdater"   # kør nu
+```
 
 ## Fejl, vi har mødt
 
@@ -77,5 +106,6 @@ Træk `measurement`, `store` og `product` ind, og forbind dem på `store_id` og 
 | Priserne vises som tekst (Abc) | Text File Properties → Locale: English (United States) |
 | Stregkoder vises som tal med E+ | Skift typen til String |
 | Tableau siger, at den offline adgang snart udløber | Log ind på Tableau-kontoen igen |
+| Nye målinger kommer ikke med | Tjek `opdater.log`. Tryk F5 i Tableau. Tjek, at forbindelsen er Live og ikke Extract |
 
 Flere fejl i [Fejlfinding](fejlfinding.md).

@@ -41,6 +41,8 @@ Butikkerne er de tre Netto-butikker, API'et viser for postnummer 2450.
 | 20/11 | fredag | 10:06 | 61 | 37 | 12 | 110 | 32,1 % | Dagen for mødet med Netto |
 | 27/11 | fredag | 15:09 | 60 | 31 | 30 | 121 | 32,8 % | |
 
+Fra 27/11 kl. 18:35 kører målingerne automatisk hver time (se [Tableau](../teknik/tableau.md#live-forbindelse-til-postgresql-opdaterer-selv)). Kørslerne 27/11 kl. 18:38 og 18:40 var test af opgaven og er markeret som testkørsler i databasen (`testkoersel`). Tabellen og tallene herunder dækker 11/11–27/11 kl. 15:09.
+
 **I alt:** 17 filer, 1.032 rækker. Uden de 4 testkørsler: **13 målinger og 796 rækker**. Alle tal herunder er regnet uden testkørslerne.
 
 > [!WARNING]

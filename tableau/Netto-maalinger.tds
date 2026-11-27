@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- Tableau-datakilde: live forbindelse til PostgreSQL i Docker (netto-postgres, port 5434).
+     Dobbeltklik på filen. Tableau spørger om adgangskoden (står i postgres-drizzle/.env). Ingen adgangskode i denne fil. -->
+<datasource formatted-name='Netto målinger (PostgreSQL, live)' inline='true' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
+  <connection class='federated'>
+    <named-connections>
+      <named-connection caption='localhost' name='postgres.netto'>
+        <connection authentication='username-password' class='postgres' dbname='netto' port='5434' server='localhost' sslmode='' username='netto' />
+      </named-connection>
+    </named-connections>
+    <relation connection='postgres.netto' name='tableau_maalinger' table='[public].[tableau_maalinger]' type='table' />
+  </connection>
+</datasource>

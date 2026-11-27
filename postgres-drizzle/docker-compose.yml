@@ -4,6 +4,7 @@ services:
   db:
     image: postgres:17
     container_name: netto-postgres
+    restart: unless-stopped   # starter selv igen, når Docker Desktop starter
     environment:
       POSTGRES_USER: netto
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}   # læses fra .env

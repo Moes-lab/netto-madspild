@@ -42,6 +42,13 @@
 | Ingen svar efter at have sat SQL over flere linjer ind i psql | Forespørgslen er ikke afsluttet med `;`, eller indsættelsen gik galt | Skriv den på én linje med `-c "…;"`, eller afslut med `;` |
 | Tiderne i psql er 1 time før filnavnene | Drizzle gemmer tider i UTC | Regn om med `AT TIME ZONE`, se [Datamodel](../data/datamodel.md#tidszoner-i-postgresql) |
 
+## Windows Opgavestyring
+
+| Symptom | Årsag | Løsning |
+|---|---|---|
+| Opgaven står som **Queued** og kører ikke | Standardindstillingen starter ikke opgaver, når computeren kører på batteri | Opgaven er sat til `-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries` |
+| Opgaven kører, men `opdater.log` får ingen linje | Docker Desktop kører ikke, eller stien er forkert | Se sidste linje i `opdater.log` og `hent.log`. Kør `Start-ScheduledTask -TaskName "Madspilds-radaren opdater"` og tjek igen |
+
 ## Git
 
 | Symptom | Årsag | Løsning |
