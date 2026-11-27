@@ -1,0 +1,81 @@
+# Status og plan
+
+> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-11-27 · [Til oversigten](../README.md)
+
+> [!NOTE]
+> **Kort fortalt**
+> Analysen af processen (AS-IS, SIPOC, 5 Whys og interview) er færdig. Data indsamles, og de ligger både som filer, som CSV til Tableau og i en PostgreSQL-database. Det, der mangler, er forbedringsdelen (TO-BE), forretningsmodellerne, det færdige dashboard og arkitekturdokumentationen.
+>
+> Projektet er nu et **øveprojekt**: fagets metoder øves på en proces, vi kender indefra. Selve eksamensprojektet laves i gruppen på en anden case.
+
+---
+
+## Tidslinje
+
+| Dato | Hvad skete der |
+|---|---|
+| 10/11 | Projektet startet. API-nøgle til Salling Group oprettet og lagt i `.env` |
+| 11/11 | Git-repo og privat GitHub-repo. Første rigtige data hentet med curl. MySQL i Docker med volume |
+| 16/11 | BPMN AS-IS tegnet (Camunda og FigJam). Lean-markering og problemerne P1–P5. `hent.sh` lavet. Første version af præsentationen |
+| 17/11 | 5 Whys på P1 og P4 (RC1, RC4). Interviewguide og interview med souschef. RACI. Data gemmes i `data/` pr. dag. Nyt MySQL-skema med `measured_at`. Camunda-filen opdateret |
+| 18.–19/11 | Flere målinger |
+| 20/11 | Møde med Netto (Senior Operations Development Manager). Grafer opdateret med 12 målinger |
+| 27/11 | CSV til Tableau og første graf. PostgreSQL med Drizzle (1.032 rækker). Første SQL med `JOIN`. 5 Whys på P5 (RC5). SIPOC. Samlet dokumentation i `docs/` |
+
+---
+
+## Færdigt
+
+| Område | Leverance | Dokument |
+|---|---|---|
+| Proces | BPMN AS-IS med 3 lanes, Too Good To Go og Lean-farver | [AS-IS-analysen](../analyse/as-is-analyse.md) |
+| Proces | Problemerne P1–P5 | [Problemer og rodårsager](../analyse/problemer-og-rodaarsager.md) |
+| Proces | 5 Whys på P1, P4 og P5 → RC1, RC4, RC5 | [AS-IS-analysen](../analyse/as-is-analyse.md) |
+| Proces | RACI | [AS-IS-analysen](../analyse/as-is-analyse.md) |
+| Proces | SIPOC med waste | [SIPOC](../analyse/sipoc.md) |
+| Empiri | Interviewguide og interview med souschef | [Interview](../empiri/interview-souschef-2026-11-17.md) |
+| Empiri | Møde med Netto og præsentation | [Præsentation](../praesentation/slides-moede-netto-2026-11-20.md) |
+| Forretning | BMC, højre side (kunder, værdi, kanaler, relationer, indtægter) | [BMC](../analyse/bmc.md) |
+| Data | `hent.sh` og 13 målinger (plus 4 testkørsler) | [Målinger og fund](../data/maalinger-og-fund.md) |
+| Data | Datamodel i MySQL og PostgreSQL | [Datamodel](../data/datamodel.md) |
+| Data | CSV til Tableau og første graf | [Tableau](../teknik/tableau.md) |
+
+---
+
+## Plan: de 12 dele
+
+| # | Del | Status |
+|---|---|---|
+| 1 | 5 Whys på P5 | ✅ Færdig 27/11 (RC5) |
+| 2 | SIPOC med waste | ✅ Færdig 27/11 |
+| 3 | BPMN TO-BE | ⬜ Næste |
+| 4 | SWOT og TOWS | ⬜ |
+| 5 | BMC, AS-IS og TO-BE (venstre side mangler: partnere, aktiviteter, ressourcer, omkostninger) | 🟡 Påbegyndt |
+| 6 | ER-diagram og datamodel | 🟡 Tabellerne findes. ER-diagram i [Datamodel](../data/datamodel.md) |
+| 7 | Tableau-dashboard med 4 grafer og filtre | 🟡 Første graf lavet |
+| 8 | Løsningsmodel for dataindhentning (dataflow) | ⬜ |
+| 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ⬜ |
+| 10 | Databasevalg og OpenAPI | ⬜ |
+| 11 | Brugerrejse | ⬜ |
+| 12 | Spec Kit og samlet øve-rapport | ⬜ |
+
+## Teknisk backlog
+
+- [ ] Kør `hent.sh` automatisk, fx hver time (Windows Opgavestyring)
+- [ ] Forbind Tableau direkte til PostgreSQL (port 5434)
+- [ ] Collector, der henter data og skriver direkte i databasen
+- [ ] Et lille API oven på databasen (beskrevet i OpenAPI)
+- [ ] README i `postgres-drizzle/` holdes opdateret
+
+---
+
+## Åbne spørgsmål
+
+| Spørgsmål | Hvorfor det betyder noget |
+|---|---|
+| Hvad blev resultatet af mødet med Netto 20/11? | Udfaldet er ikke dokumenteret endnu |
+| Er der en regel for, hvor meget kød må sættes ned? Har man prøvet to dage før? | Bekræfter eller afkræfter led 5 i RC5 |
+| Hvorfor er processen ens for alle varegrupper? | Led 5 i RC5 er en hypotese |
+| Findes salgsdata for nedsatte varer centralt? | Butikken kan ikke se dem. Hvis de findes centralt, ændrer det løsningen |
+| Gælder AS-IS også i andre butikker? | Al analyse er fra én butik |
+| Hul i målingerne 21.–26/11 | Påvirker grafer over tid. Løses med automatisk kørsel |
