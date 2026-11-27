@@ -13,7 +13,7 @@
 | **Recharts** | Et React-bibliotek til grafer (linje, søjle osv.). |
 | **Server component** | En del af siden, der kører på serveren og må tale med databasen. |
 | **Client component** | En del af siden, der kører i browseren, fx graferne og den automatiske opdatering. |
-| **REST-endpoint** | En adresse, der giver data som JSON, her `GET /api/oversigt`. |
+| **REST-endpoint** | En adresse, der giver data som JSON, her `GET /api/oversigt?butik=…&kategori=…&fra=…&til=…`. |
 | **View** | En gemt SQL-forespørgsel, der kan bruges som en tabel. Dashboardet bruger `tableau_dashboard`. |
 
 ---
@@ -22,11 +22,13 @@
 
 | Del | Viser | Spørgsmål, den besvarer |
 |---|---|---|
+| Filtre | Butik, kategori og periode. Valget står i adresselinjen, så et udsnit kan gemmes som bogmærke | Hvordan ser det ud i min butik? |
 | Nøgletal | Nedsatte varer i seneste måling, gennemsnitlig rabat, rabat på kød mod andre varer, antal målinger | Hvordan ser det ud lige nu? |
-| Nedsatte varer over tid | Én linje pr. butik, ét punkt pr. måling | Svinger antallet med dag og tidspunkt? |
-| Hvad bliver sat ned? | Antal pr. kategori. Orange = lav rabat (under 28 %) | Hvilke varegrupper sættes ned, og hvor meget? |
+| Nedsatte varer over tid | Én linje pr. butik, ét punkt pr. måling. Klik i forklaringen for at skjule en butik | Svinger antallet med dag og tidspunkt? |
+| Hvad bliver sat ned? | Antal pr. kategori. Orange = lav rabat (under 28 %). Klik på en søjle for at filtrere | Hvilke varegrupper sættes ned, og hvor meget? |
 | Rabatniveau pr. kategori | Under 30 %, 30–49 % og 50 % eller mere, stablet | Hvem får de store rabatter? (P2) |
 | Kød mod andre varer | Gennemsnitlig rabat | Støtter data RC5? |
+| Varer i seneste måling | De konkrete varer med laveste rabat først (højst 25) | Hvilke varer skal sættes ned igen i dag? (TO-BE-10) |
 
 Målgruppe: souschef og butikschef (overblik i butikken) og driftsudvikling i Netto (mønstre på tværs). Testkørsler er fjernet i view'en.
 
@@ -50,6 +52,7 @@ Det er de tre lag fra faget: **præsentation** (siden og graferne), **logik** (`
 |---|---|
 | `dashboard/app/page.tsx` | Selve siden med nøgletal og grafer |
 | `dashboard/components/Grafer.tsx` | De fire grafer (Recharts) |
+| `dashboard/components/Filtre.tsx` | Filtrene øverst (skriver valget i adresselinjen) |
 | `dashboard/components/AutoOpdater.tsx` | Henter nye tal hvert 5. minut |
 | `dashboard/lib/data.ts` | SQL-forespørgslerne mod view'en |
 | `dashboard/lib/db.ts` | Forbindelsen til PostgreSQL |

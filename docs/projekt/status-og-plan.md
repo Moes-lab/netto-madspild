@@ -53,8 +53,8 @@
 | 5 | BMC, AS-IS og TO-BE | ✅ Færdig 27/11 ([BMC](../analyse/bmc.md)) |
 | 6 | ER-diagram og datamodel | ✅ Færdig 27/11 ([Datamodel](../data/datamodel.md), FigJam-siden *ER-diagram*) |
 | 7 | Dashboard med grafer | ✅ Færdig 27/11: eget dashboard i Next.js i stedet for Tableau ([Dashboard](../teknik/dashboard.md)) |
-| 8 | Løsningsmodel for dataindhentning (dataflow) | ⬜ Næste |
-| 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ⬜ |
+| 8 | Løsningsmodel for dataindhentning (dataflow) | ✅ Færdig 27/11 ([Dataflow](../data/dataflow.md), FigJam-siden *Dataflow*) |
+| 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ⬜ Næste |
 | 10 | Databasevalg og OpenAPI | ⬜ |
 | 11 | Brugerrejse | ⬜ |
 | 12 | Spec Kit og samlet øve-rapport | ⬜ |
