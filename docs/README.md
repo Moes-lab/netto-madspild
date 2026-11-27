@@ -43,7 +43,7 @@ Detaljer: [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) · [M�
 | [TO-BE med Madspilds-radaren](analyse/to-be-analyse.md) | Den fremtidige proces: hvad er ændret, opgaverne, antagelser og risici |
 | [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) | Kort overblik: P1–P5 → RC1, RC4, RC5 og den røde tråd |
 | [SIPOC](analyse/sipoc.md) | Leverandører, input, 12 procestrin, output, kunder og waste |
-| [Business Model Canvas](analyse/bmc.md) | Netto's forretningsmodel (højre side udfyldt) |
+| [Business Model Canvas](analyse/bmc.md) | Nettos forretningsmodel, AS-IS og TO-BE |
 | [BPMN-tjekliste](analyse/bpmn-tjekliste.md) | Symboler og guidelines brugt i AS-IS-diagrammet |
 
 ### Empiri (interview og møde)

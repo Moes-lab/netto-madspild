@@ -1,10 +1,10 @@
-# Business Model Canvas: Netto (AS-IS)
+# Business Model Canvas: Netto (AS-IS og TO-BE)
 
 > Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-11-27 · [Til oversigten](../README.md)
 
 > [!NOTE]
 > **Kort fortalt**
-> Et Business Model Canvas (BMC) viser på én side, hvordan en virksomhed skaber, leverer og tjener penge på værdi. Højre side (kunder, værdi, kanaler, relationer og indtægter) er udfyldt i FigJam. Venstre side (partnere, aktiviteter, ressourcer og omkostninger) mangler og laves i del 5 af [planen](../projekt/status-og-plan.md). ⭐ markerer de felter, hvor madspild og projektet hænger sammen.
+> Et Business Model Canvas (BMC) viser på én side, hvordan en virksomhed skaber, leverer og tjener penge på værdi. Alle ni felter er udfyldt for Netto i dag (AS-IS). Til sidst står TO-BE: de felter, der ændrer sig med Madspilds-radaren. Begge findes i FigJam på siden *BMC* (TO-BE i sektionen til højre). ⭐ markerer de felter, hvor madspild og projektet hænger sammen.
 
 | Begreb | Forklaring |
 |---|---|
@@ -33,10 +33,10 @@
 | Kanaler (CH) | Tilbudsavis og reklamer, appen, butikkerne, Too Good To Go | ✅ Udfyldt |
 | Kunderelationer (CR) | Selvbetjening, automatiseret service, loyalitet via pris og vane | ✅ Udfyldt |
 | Indtægtsstrømme (R) | Varesalg, salg af nedsatte varer ⭐, retail media | ✅ Udfyldt |
-| Nøglepartnere (KP) | | ⬜ Mangler |
-| Nøgleaktiviteter (KA) | | ⬜ Mangler |
-| Nøgleressourcer (KR) | | ⬜ Mangler |
-| Omkostningsstruktur (C$) | | ⬜ Mangler |
+| Nøglepartnere (KP) | Leverandører, Salling Group, Too Good To Go, FødevareBanken, VusionGroup | ✅ Udfyldt |
+| Nøgleaktiviteter (KA) | Indkøb og logistik, butiksdrift med datotjek ⭐, prissætning, madspildsmåling | ✅ Udfyldt |
+| Nøgleressourcer (KR) | Butikkerne, medarbejderne, IT-systemerne, brandet | ✅ Udfyldt |
+| Omkostningsstruktur (C$) | Varekøb, løn ⭐, husleje og logistik, kassation ⭐, IT | ✅ Udfyldt |
 
 ---
 
@@ -87,16 +87,45 @@ Kilder til tallene (553 butikker, 2.000 skærme) står i [Fakta og kilder](../pr
 
 ---
 
-## Venstre side: mangler
+## Nøglepartnere (KP)
 
-Felterne skal udfyldes i del 5 af planen. Spørgsmålene herunder er en hjælp til at komme i gang. Punkterne under "Fra vores egen analyse" er ting, vi allerede har set i processen, ikke et færdigt svar.
-
-| Felt | Spørgsmål at besvare | Fra vores egen analyse |
+| ID | Partner | Kilde |
 |---|---|---|
-| **Nøglepartnere (KP)** | Hvem er Netto afhængig af for at kunne levere værdien? | Too Good To Go er en pool i BPMN-diagrammet. Salling Groups centrale systemer (MyStore) leverer prisforslag |
-| **Nøgleaktiviteter (KA)** | Hvad skal Netto gøre hver dag for at levere lave priser og friske varer? | Datotjek og nedmærkning er en daglig aktivitet i alle butikker |
-| **Nøgleressourcer (KR)** | Hvad skal Netto have for at kunne gøre det? | Butikker, medarbejdere, MyStore på PDA'en |
-| **Omkostningsstruktur (C$)** | Hvad er de største udgifter? Hvor i modellen koster madspild penge? | Kassation (PROC-08) er en ren udgift. Datotjekket tager 2–3 timer arbejdstid hver dag |
+| KP1 | **Leverandører** af friske varer (mejeri, kød, brød) | Vurdering |
+| KP2 | **Salling Group:** fælles indkøb, lager, IT (MyStore) og central styring | [1] |
+| KP3 | **Too Good To Go:** salg af overskudsmad | [8] |
+| KP4 | **FødevareBanken via MadPlus:** henter overskudsmad | [10] |
+| KP5 | **VusionGroup:** elektroniske hyldeforkanter | [14] |
+
+## Nøgleaktiviteter (KA)
+
+| ID | Aktivitet | Kilde |
+|---|---|---|
+| KA1 | **Indkøb og logistik** i stor skala | Vurdering |
+| KA2 ⭐ | **Butiksdrift:** opfyldning, datotjek og nedmærkning | [AS-IS-analysen](as-is-analyse.md) |
+| KA3 | **Prissætning og tilbud** (tilbudsavis, Netto+) | [12] |
+| KA4 | **Måling og rapportering af madspild** | [6] |
+
+## Nøgleressourcer (KR)
+
+| ID | Ressource | Kilde |
+|---|---|---|
+| KR1 | **553 butikker** i Danmark | [2] |
+| KR2 | **Medarbejdere** i butikkerne (morgenhold, aftenhold, souschef) | Egen observation |
+| KR3 | **IT:** MyStore på PDA'en, Netto+, elektroniske hyldeforkanter, Food Waste API | [12] [14] [17] |
+| KR4 | **Brandet:** Danmarks første discountkæde | [1] |
+
+## Omkostningsstruktur (C$)
+
+| ID | Omkostning | Kilde |
+|---|---|---|
+| C1 | **Varekøb:** den største post i en discount-model | Vurdering |
+| C2 ⭐ | **Løn i butikkerne:** datotjekket tager 2–3 timer hver dag | Interview 2.10 |
+| C3 | **Husleje, drift og logistik** | Vurdering |
+| C4 ⭐ | **Kassation:** varer, der smides ud, er en ren udgift | Interview 3.6 |
+| C5 | **IT og ombygning** (Netto 4.0, hyldeforkanter) | [5] [14] |
+
+Felter med "vurdering" har ingen kilde. Tal for Nettos omkostninger er ikke offentlige pr. kæde, så de er ikke med.
 
 ---
 
@@ -106,9 +135,25 @@ Projektet handler om felterne med ⭐: **VP3** (nedsatte varer giver god mad bil
 
 Hvis flere nedsatte varer bliver solgt i stedet for at blive smidt ud, sker der tre ting på én gang: værdiforslaget til de madspildsbevidste kunder (CS4) bliver stærkere, indtægten fra R2 stiger, og udgiften til spild (C$) falder. Det er koblingen mellem forretningsmodellen og [problemformuleringen](../projekt/casebeskrivelse.md).
 
-> [!TIP]
-> Næste skridt er en **TO-BE-version** af BMC'en: hvad ændrer sig i felterne, hvis butikken får overblik over salget af nedsatte varer?
+## BMC TO-BE: hvad ændrer sig med Madspilds-radaren
+
+TO-BE bygger på den valgte strategi fra [TOWS](swot-tows.md) (SO1 + WO1 + WT2) og på [BPMN TO-BE](to-be-analyse.md). Kun de felter, der ændrer sig, er med.
+
+| Felt | Ændring | Retning |
+|---|---|---|
+| KA2 | **Datadrevet nedmærkning:** daglig liste, anbefalet rabat pr. varegruppe og genvurdering kl. 14 | Ændret |
+| KR5 | **Madspilds-radaren:** data om nedsatte varer over tid og skønnet salg | Ny |
+| KP2 | Salling Group leverer data via det åbne **Food Waste API** | Styrket |
+| VP3 ⭐ | Flere nedsatte varer bliver fundet og solgt, mindre madspild (til CS4) | Styrket |
+| R2 ⭐ | Flere nedsatte varer sælges i stedet for at blive smidt ud | Op |
+| C2 ⭐ | Datotjekket tager under 1 time i stedet for 2–3 timer (mål, skal måles) | Ned |
+| C4 ⭐ | Mindre kassation, især af kød (sættes ned 2 dage før datoen) | Ned |
+| C6 | Drift af radaren (server og vedligehold) | Ny, lille |
+| CH2 | Vis nedsatte varer i Netto+-appen (TOWS WO3) | Idé, ikke i TO-BE |
+
+> [!IMPORTANT]
+> Ændringerne i R2, C2 og C4 er forventninger, ikke målte resultater. De skal måles før og efter, fx tiden for datotjekket og antal kasserede kødvarer pr. dag.
 
 ---
 
-**Kilde:** Overført fra FigJam-boardet, siden *BMC* (27/11). Et eksempel på et bestemt lokalområde er fjernet fra CS2.
+**Kilde:** Overført fra FigJam-boardet, siden *BMC* (27/11). Venstre side og TO-BE er lavet 27/11. Et eksempel på et bestemt lokalområde er fjernet fra CS2.

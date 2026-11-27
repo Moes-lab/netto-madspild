@@ -20,7 +20,7 @@
 | 17/11 | 5 Whys på P1 og P4 (RC1, RC4). Interviewguide og interview med souschef. RACI. Data gemmes i `data/` pr. dag. Nyt MySQL-skema med `measured_at`. Camunda-filen opdateret |
 | 18.–19/11 | Flere målinger |
 | 20/11 | Møde med Netto (Senior Operations Development Manager). Grafer opdateret med 12 målinger |
-| 27/11 | CSV til Tableau og første graf. PostgreSQL med Drizzle (1.032 rækker). Første SQL med `JOIN`. 5 Whys på P5 (RC5). SIPOC. Samlet dokumentation i `docs/`. BPMN TO-BE i Camunda |
+| 27/11 | CSV til Tableau og første graf. PostgreSQL med Drizzle (1.032 rækker). Første SQL med `JOIN`. 5 Whys på P5 (RC5). SIPOC. Samlet dokumentation i `docs/`. BPMN TO-BE i Camunda. SWOT og TOWS i FigJam og `docs/` |
 
 ---
 
@@ -35,7 +35,7 @@
 | Proces | SIPOC med waste | [SIPOC](../analyse/sipoc.md) |
 | Empiri | Interviewguide og interview med souschef | [Interview](../empiri/interview-souschef-2026-11-17.md) |
 | Empiri | Møde med Netto og præsentation | [Præsentation](../praesentation/slides-moede-netto-2026-11-20.md) |
-| Forretning | BMC, højre side (kunder, værdi, kanaler, relationer, indtægter) | [BMC](../analyse/bmc.md) |
+| Forretning | BMC, AS-IS og TO-BE | [BMC](../analyse/bmc.md) |
 | Data | `hent.sh` og 13 målinger (plus 4 testkørsler) | [Målinger og fund](../data/maalinger-og-fund.md) |
 | Data | Datamodel i MySQL og PostgreSQL | [Datamodel](../data/datamodel.md) |
 | Data | CSV til Tableau og første graf | [Tableau](../teknik/tableau.md) |
@@ -49,9 +49,9 @@
 | 1 | 5 Whys på P5 | ✅ Færdig 27/11 (RC5) |
 | 2 | SIPOC med waste | ✅ Færdig 27/11 |
 | 3 | BPMN TO-BE | ✅ Færdig 27/11 ([TO-BE](../analyse/to-be-analyse.md)) |
-| 4 | SWOT og TOWS | ⬜ Næste |
-| 5 | BMC, AS-IS og TO-BE (venstre side mangler: partnere, aktiviteter, ressourcer, omkostninger) | 🟡 Påbegyndt |
-| 6 | ER-diagram og datamodel | 🟡 Tabellerne findes. ER-diagram i [Datamodel](../data/datamodel.md) |
+| 4 | SWOT og TOWS | ✅ Færdig 27/11 ([SWOT og TOWS](../analyse/swot-tows.md), FigJam-siden *SWOT og TOWS*) |
+| 5 | BMC, AS-IS og TO-BE | ✅ Færdig 27/11 ([BMC](../analyse/bmc.md)) |
+| 6 | ER-diagram og datamodel (næste) | 🟡 Tabellerne findes. ER-diagram i [Datamodel](../data/datamodel.md) |
 | 7 | Tableau-dashboard med 4 grafer og filtre | 🟡 Første graf lavet |
 | 8 | Løsningsmodel for dataindhentning (dataflow) | ⬜ |
 | 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ⬜ |
