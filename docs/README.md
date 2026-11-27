@@ -39,6 +39,7 @@ Detaljer: [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) · [M�
 | Dokument | Indhold |
 |---|---|
 | [AS-IS-analysen](analyse/as-is-analyse.md) | Processen trin for trin, Lean, P1–P5, 5 Whys på P1, P4 og P5, RACI |
+| [SWOT og TOWS](analyse/swot-tows.md) | Styrker, svagheder, muligheder og trusler, strategier og den valgte strategi |
 | [TO-BE med Madspilds-radaren](analyse/to-be-analyse.md) | Den fremtidige proces: hvad er ændret, opgaverne, antagelser og risici |
 | [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) | Kort overblik: P1–P5 → RC1, RC4, RC5 og den røde tråd |
 | [SIPOC](analyse/sipoc.md) | Leverandører, input, 12 procestrin, output, kunder og waste |
