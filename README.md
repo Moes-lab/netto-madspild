@@ -21,7 +21,7 @@ Projektet er nu et **øveprojekt**: fagets metoder (BPMN, Lean, 5 Whys, SIPOC, B
 |---|---|---|
 | `hent.sh` | Henter dagens nedsatte varer fra Salling Groups API og gemmer én måling | ✅ |
 | `opdater.sh` | Kører `hent.sh` og lægger målingen i PostgreSQL. Køres hver time 7–22 af Windows Opgavestyring | ✅ |
-| `tableau/Netto-maalinger.tds` | Tableau-datakilde med live forbindelse til PostgreSQL | ✅ |
+| `dashboard/` | Eget dashboard i Next.js med grafer, live fra PostgreSQL (http://localhost:3001) | ✅ |
 | `scripts/lav_csv.py` | Laver alle målinger om til én CSV-fil til Tableau | ✅ |
 | `postgres-drizzle/` | Målingerne i PostgreSQL med Drizzle (Docker) | ✅ |
 | `docs/` | Al dokumentation: analyse, empiri, data, teknik og logbog | ✅ |

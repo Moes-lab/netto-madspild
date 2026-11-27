@@ -36,3 +36,12 @@ SELECT m.measurement_id,
 FROM m
 JOIN store   s ON s.store_id = m.store_id
 JOIN product p ON p.ean      = m.product_ean;
+
+-- View til dashboardet: uden testkørsler, med en tæller og en tekst-kolonne for kød.
+-- Tableau-projektet tableau/Netto-dashboard.twb bruger denne view.
+CREATE OR REPLACE VIEW tableau_dashboard AS
+SELECT t.*,
+       1                                                 AS antal_varer,
+       CASE WHEN t.er_koed THEN 'Kød' ELSE 'Andre varer' END AS koed_gruppe
+FROM tableau_maalinger t
+WHERE NOT t.testkoersel;

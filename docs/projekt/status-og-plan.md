@@ -20,7 +20,7 @@
 | 17/11 | 5 Whys på P1 og P4 (RC1, RC4). Interviewguide og interview med souschef. RACI. Data gemmes i `data/` pr. dag. Nyt MySQL-skema med `measured_at`. Camunda-filen opdateret |
 | 18.–19/11 | Flere målinger |
 | 20/11 | Møde med Netto (Senior Operations Development Manager). Grafer opdateret med 12 målinger |
-| 27/11 | CSV til Tableau og første graf. PostgreSQL med Drizzle (1.032 rækker). Første SQL med `JOIN`. 5 Whys på P5 (RC5). SIPOC. Samlet dokumentation i `docs/`. BPMN TO-BE i Camunda. SWOT og TOWS i FigJam og `docs/` |
+| 27/11 | CSV til Tableau og første graf. PostgreSQL med Drizzle (1.032 rækker). Første SQL med `JOIN`. 5 Whys på P5 (RC5). SIPOC. Samlet dokumentation i `docs/`. BPMN TO-BE i Camunda. SWOT og TOWS i FigJam og `docs/`. BMC færdig. ER-diagram i FigJam |
 
 ---
 
@@ -51,9 +51,9 @@
 | 3 | BPMN TO-BE | ✅ Færdig 27/11 ([TO-BE](../analyse/to-be-analyse.md)) |
 | 4 | SWOT og TOWS | ✅ Færdig 27/11 ([SWOT og TOWS](../analyse/swot-tows.md), FigJam-siden *SWOT og TOWS*) |
 | 5 | BMC, AS-IS og TO-BE | ✅ Færdig 27/11 ([BMC](../analyse/bmc.md)) |
-| 6 | ER-diagram og datamodel (næste) | 🟡 Tabellerne findes. ER-diagram i [Datamodel](../data/datamodel.md) |
-| 7 | Tableau-dashboard med 4 grafer og filtre | 🟡 Første graf lavet |
-| 8 | Løsningsmodel for dataindhentning (dataflow) | ⬜ |
+| 6 | ER-diagram og datamodel | ✅ Færdig 27/11 ([Datamodel](../data/datamodel.md), FigJam-siden *ER-diagram*) |
+| 7 | Dashboard med grafer | ✅ Færdig 27/11: eget dashboard i Next.js i stedet for Tableau ([Dashboard](../teknik/dashboard.md)) |
+| 8 | Løsningsmodel for dataindhentning (dataflow) | ⬜ Næste |
 | 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ⬜ |
 | 10 | Databasevalg og OpenAPI | ⬜ |
 | 11 | Brugerrejse | ⬜ |
@@ -61,10 +61,10 @@
 
 ## Teknisk backlog
 
-- [ ] Kør `hent.sh` automatisk, fx hver time (Windows Opgavestyring)
-- [ ] Forbind Tableau direkte til PostgreSQL (port 5434)
+- [x] Kør målingerne automatisk hver time (Windows Opgavestyring, `opdater.sh`)
+- [x] Dashboard direkte på PostgreSQL (Next.js i `dashboard/`)
 - [ ] Collector, der henter data og skriver direkte i databasen
-- [ ] Et lille API oven på databasen (beskrevet i OpenAPI)
+- [ ] Beskriv `GET /api/oversigt` i OpenAPI (endpointet findes)
 - [ ] README i `postgres-drizzle/` holdes opdateret
 
 ---
