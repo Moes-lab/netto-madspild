@@ -1,0 +1,6 @@
+# Installerede pakker (kan altid hentes igen med npm install)
+node_modules/
+# Hemmeligheder: adgangskoden til databasen
+.env
+# Drizzles egne mellemfiler
+.drizzle/

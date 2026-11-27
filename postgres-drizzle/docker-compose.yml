@@ -1,0 +1,16 @@
+# Starter en PostgreSQL-database i Docker.
+# Kør: docker compose up -d     Stop: docker compose down
+services:
+  db:
+    image: postgres:17
+    container_name: netto-postgres
+    environment:
+      POSTGRES_USER: netto
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}   # læses fra .env
+      POSTGRES_DB: netto
+    ports:
+      - "5434:5432"        # 5434 på din computer: 5433 er optaget af en anden Postgres
+    volumes:
+      - netto-pgdata:/var/lib/postgresql/data   # data overlever, når containeren stoppes
+volumes:
+  netto-pgdata:

@@ -11,3 +11,7 @@ data/
 # Logfilen som hent.sh skriver én linje i pr. kørsel.
 # Hvorfor: den er lokal driftsinformation og ændrer sig hele tiden.
 hent.log
+
+# CSV-filen laves af scripts/lav_csv.py ud fra data/.
+# Hvorfor: den er afledt data og kan altid laves igen.
+export/
