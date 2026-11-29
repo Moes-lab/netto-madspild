@@ -114,6 +114,43 @@ Sammenlign spec, plan og tasks med den faktiske kode (dashboard/, collector/, po
 
 ---
 
+## To agenter: hvem kører hvad, og med hvilken model
+
+Gemini Code Assist og Gemini CLI virker ikke længere med en personlig Google-konto (lukket for individuelle brugere 18/6-2026). Vi bruger derfor **Claude** og **Codex**. Én agent skriver hvert dokument, og den anden tjekker det. To agenter fra to firmaer giver stadig et uafhængigt tjek.
+
+| # | Trin | Skriver (model, effort) | Tjekker (model) |
+|---|---|---|---|
+| 1 | constitution ✅ | Claude · Opus 5.5 · High | Codex · GPT-6.2 Sol |
+| 2 | specify | Claude · Opus 5.5 · High | Codex · GPT-6.2 Sol |
+| 3 | clarify *(valgfri)* | Claude · Opus 5.5 | dig selv |
+| 4 | plan | Claude · Opus 5.5 · High (Fable 5.2, hvis den går i stå) | Codex · GPT-6.2 Sol |
+| 5 | checklist *(valgfri)* | Codex · GPT-6.2 Sol · Medium | – |
+| 6 | tasks | Codex · GPT-6.2 Sol · Medium | Claude · Sonnet 5.5 |
+| 7 | analyze *(valgfri)* | Codex · GPT-6.2 Sol · High | – |
+| 8 | implement | Codex · GPT-6.2 Sol · High (Astra ved svære fejl) | Claude · Opus 5.5 |
+| 9 | converge | Claude · Opus 5.5 · High | Codex · GPT-6.2 Sol |
+
+**Hvorfor:** Claude skriver og argumenterer godt på dansk (constitution, spec, plan, converge). Codex er lavet til kode og til at sammenligne dokumenter med koden (tasks, analyze, implement). Fable 5.2 og GPT-6.2 Astra bruger meget forbrug, så de bruges kun, hvis Opus eller Sol ikke slår til.
+
+| Agent | Skift model og effort | Spec Kit-kommandoer |
+|---|---|---|
+| Claude Code | `/model` → Opus 5.5 (Sonnet 5.5 til tjek) | `/speckit-specify` |
+| Codex | `/model` → GPT-6.2 Sol → Low/Medium/High/Extra High | `$speckit-tasks` eller "brug skill speckit-tasks" |
+
+Regler: én agent ad gangen, commit efter hvert trin, og kun Codex skriver kode under implement.
+
+Tjek-prompt til den anden agent:
+
+```text
+Du er reviewer. Ændr ingen filer.
+Gennemgå <fil> op mod .specify/memory/constitution.md, docs/projekt/beslutninger.md, docs/teknik/arkitektur.md og context/teacher/Eksamensopgave.md.
+Svar på dansk med en nummereret liste: (1) det, der strider mod docs eller eksamenskravet, (2) det, der mangler, (3) vage regler, der ikke kan testes, (4) teknik, der hører til i plan.md, (5) andet uklart. Skriv for hvert punkt: hvor, problem og forslag.
+```
+
+Integrationen `.gemini/` ligger stadig i projektet, men bruges ikke.
+
+---
+
 ## Til rapporten
 
 | Spørgsmål | Svar |
