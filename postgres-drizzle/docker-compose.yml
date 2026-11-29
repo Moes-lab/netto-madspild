@@ -1,3 +1,5 @@
+# Gammel compose-fil: kun databasen. Brug nu ../docker-compose.yml, som starter database, collector og dashboard.
+# Kør ikke begge filer på samme tid (samme containernavn netto-postgres).
 # Starter en PostgreSQL-database i Docker.
 # Kør: docker compose up -d     Stop: docker compose down
 services:

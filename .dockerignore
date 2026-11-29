@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+data
+export
+context
+docs
+tableau
+dashboard
+.git
+*.log
+.env
+**/.env*

@@ -68,7 +68,7 @@ flowchart LR
     end
     subgraph logik["Logiklag: Next.js-server :3001"]
         pageS["app/page.tsx"]
-        api["GET /api/oversigt"]
+        api["REST-API /api/*<br/>GET, POST, PUT, PATCH, DELETE"]
         data["lib/data.ts<br/>tjekker filtre, SQL, omregning"]
         collector["Collector<br/>opdater.sh, hent.sh, seed"]
     end
@@ -81,7 +81,7 @@ flowchart LR
         foodApi["Food Waste API"]
     end
     side -->|GET /?butik=...| pageS
-    andre -->|GET /api/oversigt| api
+    andre -->|HTTP + JSON| api
     pageS --> data
     api --> data
     data -->|SELECT| views --> db
@@ -93,7 +93,7 @@ flowchart LR
 | Lag | Komponenter | Ansvar | Må bruge |
 |---|---|---|---|
 | **Præsentation** | Dashboard-siden og graferne (React, Recharts) i browseren | Vise tal, tage imod filtervalg | Kun logiklaget via HTTP |
-| **Logik** | `app/page.tsx`, `app/api/oversigt/route.ts`, `lib/data.ts`, collectoren | Tjekke input, hente og regne tal, hente nye målinger | Kun datalaget |
+| **Logik** | `app/page.tsx`, `app/api/*/route.ts`, `lib/data.ts`, `lib/radar.ts` (dagens liste, ikke-sælger, anbefalinger, salg), collectoren | Tjekke input, hente og regne tal, hente nye målinger | Kun datalaget |
 | **Data** | PostgreSQL (tabeller og views), rådatafiler i `data/` | Gemme data og levere dem | Intet |
 
 **Afhængigheder peger kun nedad.** Browseren kender ikke databasen, og databasen kender ikke Next.js. Graferne får færdige tal fra serveren.
@@ -102,9 +102,9 @@ flowchart LR
 
 | Komponent | Kører hvor | Startes af |
 |---|---|---|
-| PostgreSQL 17 | Docker-container `netto-postgres`, port 5434 | Docker Desktop (`restart: unless-stopped`) |
-| Next.js-server | Direkte på computeren, port 3001 | `npm run start` i `dashboard/` |
-| Collector | Git Bash på computeren | Windows Opgavestyring, hver time 7–22 |
+| PostgreSQL 17 | Container `netto-postgres`, port 5434 | `docker compose up -d` (genstarter selv) |
+| Next.js-server | Container `netto-web`, port 3001. Logger ind som `dashboard_app` (kan ikke røre målingerne) | `docker compose up -d` |
+| Collector | Container `netto-collector`. Kører lige efter hver hele time kl. 7–22 | `docker compose up -d` |
 | Food Waste API | Salling Groups servere | (ekstern) |
 
 ---
@@ -143,11 +143,11 @@ Målt 27/11 lokalt: siden svarede på ca. 25 ms og API'et på ca. 23 ms (5 kald 
 
 | Svaghed | Risiko | TO-BE |
 |---|---|---|
-| Dashboardet logger ind som databasens superbruger (`netto`) | Fejl i koden kan i værste fald slette data | Egen databasebruger, der kun må læse view'erne |
+| ~~Dashboardet logger ind som databasens superbruger~~ | | ✅ Løst: dashboardet bruger `dashboard_app`, der kun må ændre API'ets egne tabeller og ikke målingerne |
 | Ingen login | Alle med adgang til computeren kan se dashboardet | Login med to roller: souschef ser sin butik, driftsudvikling ser alle (401 = ikke logget ind, 403 = ingen adgang) |
-| Next.js og collector kører ikke i Docker | Eksamenskravet: "kunne bygges og køres med Docker Compose" er ikke opfyldt | Én `docker-compose.yml` med `db`, `collector` og `web`, så `docker compose up` starter alt |
+| ~~Next.js og collector kører ikke i Docker~~ | | ✅ Løst 27/11: `docker-compose.yml` i roden starter `db`, `collector` og `web` |
 | Logik og dataadgang ligger samme sted (`lib/data.ts`) | Sværere at teste og udskifte databasen | Del i et service-lag (regning) og et repository-lag (SQL) |
-| `GET /api/oversigt` er ikke dokumenteret | Andre kan ikke bruge API'et sikkert | OpenAPI-beskrivelse (del 10) |
+| ~~`GET /api/oversigt` er ikke dokumenteret~~ | | ✅ Løst 27/11: OpenAPI og Swagger UI, se [Databasevalg og API](../data/databasevalg-og-api.md) |
 | Salget kan kun skønnes | Anbefalingerne kan være forkerte | Valider skønnet med butikkens egen optælling |
 
 Se også [Dataflow](../data/dataflow.md), [Dashboard](dashboard.md) og [Beslutningslog](../projekt/beslutninger.md).

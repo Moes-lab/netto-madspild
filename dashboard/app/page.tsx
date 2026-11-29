@@ -102,7 +102,7 @@ export default async function Side({ searchParams }: { searchParams: Promise<Rec
         </>
       )}
 
-      <footer>Opdateres hver time kl. 7–22 af opdater.sh. Siden henter nye tal hvert 5. minut. Testkørsler er fjernet. Data som JSON: <a href="/api/oversigt">/api/oversigt</a></footer>
+      <footer>Opdateres hver time kl. 7–22 af opdater.sh. Siden henter nye tal hvert 5. minut. Testkørsler er fjernet. Data som JSON: <a href="/api/oversigt">/api/oversigt</a> · API-dokumentation: <a href="/api-docs">/api-docs</a></footer>
     </main>
   );
 }

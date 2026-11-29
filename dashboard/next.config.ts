@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+// "standalone" laver en lille server (server.js), som Docker-imaget kører.
+const nextConfig: NextConfig = { output: "standalone" };
 
 export default nextConfig;

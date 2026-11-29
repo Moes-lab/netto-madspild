@@ -1,0 +1,59 @@
+# Hele Madspilds-radaren i Docker: database, collector (henter data hver time) og dashboard.
+# Start: docker compose up -d --build     Stop: docker compose stop     Se logs: docker compose logs -f collector
+# Data ligger i volumen postgres-drizzle_netto-pgdata og i mappen data/. Kør ALDRIG "docker compose down -v".
+name: madspilds-radaren
+
+services:
+  db:
+    image: postgres:17
+    container_name: netto-postgres
+    restart: unless-stopped
+    env_file: postgres-drizzle/.env          # POSTGRES_PASSWORD (ikke i Git)
+    environment:
+      POSTGRES_USER: netto
+      POSTGRES_DB: netto
+    ports:
+      - "5434:5432"                          # 5434 på computeren: 5433 er optaget af en anden Postgres
+    volumes:
+      - netto-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U netto -d netto"]
+      interval: 5s
+      retries: 20
+
+  collector:
+    build:
+      context: .
+      dockerfile: collector/Dockerfile
+    container_name: netto-collector
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: postgres-drizzle/.env          # adgangskoden til databasen
+    volumes:
+      - ./data:/app/data                     # målingerne gemmes i projektmappen som før
+      - ./.env:/app/.env:ro                  # API-nøglen (SALLING_TOKEN), kun læse
+      - ./hent.log:/app/hent.log
+      - ./opdater.log:/app/opdater.log
+
+  web:
+    build: ./dashboard
+    container_name: netto-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: dashboard/.env.docker.local    # PGPASSWORD for dashboard_app (ikke i Git)
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: dashboard_app                  # må læse views og butikker og ændre API-tabellerne, ikke målingerne
+      PGDATABASE: netto
+    ports:
+      - "3001:3001"
+
+volumes:
+  netto-pgdata:
+    external: true
+    name: postgres-drizzle_netto-pgdata      # den volumen, databasen har brugt siden 27/11

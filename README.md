@@ -20,7 +20,9 @@ Projektet er nu et **øveprojekt**: fagets metoder (BPMN, Lean, 5 Whys, SIPOC, B
 | Mappe / fil | Indhold | I Git? |
 |---|---|---|
 | `hent.sh` | Henter dagens nedsatte varer fra Salling Groups API og gemmer én måling | ✅ |
-| `opdater.sh` | Kører `hent.sh` og lægger målingen i PostgreSQL. Køres hver time 7–22 af Windows Opgavestyring | ✅ |
+| `docker-compose.yml` | Starter database, collector og dashboard | ✅ |
+| `collector/` | Docker-image, der henter en måling hver time og lægger den i databasen | ✅ |
+| `opdater.sh` | Samme som collectoren, men til Git Bash (bruges ikke automatisk mere) | ✅ |
 | `dashboard/` | Eget dashboard i Next.js med grafer, live fra PostgreSQL (http://localhost:3001) | ✅ |
 | `scripts/lav_csv.py` | Laver alle målinger om til én CSV-fil til Tableau | ✅ |
 | `postgres-drizzle/` | Målingerne i PostgreSQL med Drizzle (Docker) | ✅ |
@@ -68,7 +70,15 @@ python scripts/lav_csv.py
 
 Resultatet er `export/maalinger.csv`. Sådan åbnes den i Tableau: [docs/teknik/tableau.md](docs/teknik/tableau.md).
 
-### 4. Database (PostgreSQL med Drizzle)
+### 4. Start det hele med Docker Compose
+
+```bash
+docker compose up -d --build
+```
+
+Det starter databasen (`netto-postgres`), collectoren (`netto-collector`, henter data hver time kl. 7–22) og dashboardet (`netto-web`) på <http://localhost:3001>. API-dokumentation: <http://localhost:3001/api-docs>. Kræver `postgres-drizzle/.env` og `dashboard/.env.docker.local`, se [Kommandoer](docs/teknik/kommandoer.md).
+
+### 5. Kun databasen (PostgreSQL med Drizzle, til udvikling)
 
 ```bash
 cd postgres-drizzle

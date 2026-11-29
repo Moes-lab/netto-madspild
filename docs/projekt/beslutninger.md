@@ -28,3 +28,4 @@
 | B11 | 27/11 | **PostgreSQL med Drizzle** øves på Netto-data | Samme stak som eksamensgruppen bruger | Postgres kører på port 5434, fordi 5433 er optaget på computeren |
 | B12 | 27/11 | **Tableau** er dashboardværktøjet. Først via CSV, senere direkte på databasen | Tableau er et krav i Forretningsdesign og analytics | `scripts/lav_csv.py` laver `export/maalinger.csv` |
 | B13 | 27/11 | Al dokumentation samles som **Markdown i `docs/`** | Versionsstyret sammen med koden og kan læses på GitHub | Obsidian-noterne er studienoter. `docs/` er projektets kilde |
+| B14 | 28/11 | **Login med to roller** (medarbejder og souschef) og eget token. GET er åben, ændringer kræver login | TO-BE har to slags brugere, og en souschef må kun ændre i sin egen butik | Adgangskoder kun som scrypt-hash. Ingen personnavne. Ikke Nettos eget login (B2) |

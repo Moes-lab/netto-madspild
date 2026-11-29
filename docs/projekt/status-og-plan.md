@@ -55,16 +55,18 @@
 | 7 | Dashboard med grafer | ✅ Færdig 27/11: eget dashboard i Next.js i stedet for Tableau ([Dashboard](../teknik/dashboard.md)) |
 | 8 | Løsningsmodel for dataindhentning (dataflow) | ✅ Færdig 27/11 ([Dataflow](../data/dataflow.md), FigJam-siden *Dataflow*) |
 | 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ✅ Færdig 27/11 ([Arkitektur](../teknik/arkitektur.md), FigJam-siden *Arkitektur*) |
-| 10 | Databasevalg og OpenAPI | ⬜ Næste |
-| 11 | Brugerrejse | ⬜ |
+| 10 | Databasevalg og OpenAPI | ✅ Færdig 27/11 ([Databasevalg og API](../data/databasevalg-og-api.md)). Plus Docker Compose og læsebruger |
+| 11 | Brugerrejse | ⬜ Næste |
 | 12 | Spec Kit og samlet øve-rapport | ⬜ |
 
 ## Teknisk backlog
 
 - [x] Kør målingerne automatisk hver time (Windows Opgavestyring, `opdater.sh`)
 - [x] Dashboard direkte på PostgreSQL (Next.js i `dashboard/`)
-- [ ] Collector, der henter data og skriver direkte i databasen
-- [ ] Beskriv `GET /api/oversigt` i OpenAPI (endpointet findes)
+- [x] Collector i Docker, der henter data og skriver i databasen
+- [x] `GET /api/oversigt` beskrevet i OpenAPI (Swagger UI på /api-docs)
+- [x] Fuldt REST-API: 17 adresser og 27 operationer (nu 20 og 30 med login), inkl. TO-BE-radaren (dagens liste, ikke-sælger, anbefalinger, salg, rabatregler). 11 test bestået 28/11
+- [x] Login med to roller: medarbejder og souschef (401/403/429). 13 test bestået 28/11 (B14)
 - [ ] README i `postgres-drizzle/` holdes opdateret
 
 ---

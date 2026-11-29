@@ -99,6 +99,42 @@ erDiagram
 
 ---
 
+### API'ets egne tabeller (TO-BE, 28/11)
+
+Tre tabeller til de data, API'et selv ejer. De laves af `postgres-drizzle/sql/api_tabeller.sql` og står også i `schema.ts`.
+
+| Tabel | Én række er | Vigtige regler |
+|---|---|---|
+| `kvittering` | Et område, morgenholdet har kvitteret som tjekket (TO-BE-09) | FK til `store`. UNIQUE (butik, område, dato). `rolle` kun morgenhold/aftenhold/souschef/butikschef |
+| `genvurdering` | En nedsat vare på souschefens liste kl. 14 (TO-BE-10 og 11) | FK til `store`. UNIQUE (butik, gul etiket, dato). `status` afventer/sat_ned/solgt/kasseret. `ny_rabat` højst 50 |
+| `indsamling` | En anmodning om en måling nu | `status` afventer/koerer/faerdig/fejl. Collectoren tager dem |
+
+```mermaid
+erDiagram
+    STORE ||--o{ KVITTERING : "får"
+    STORE ||--o{ GENVURDERING : "får"
+    KVITTERING {
+        int id PK
+        char36 store_id FK
+        varchar omraade
+        date dato
+        varchar rolle
+    }
+    GENVURDERING {
+        int id PK
+        char36 store_id FK
+        varchar offer_ean
+        date dato
+        varchar status
+        decimal ny_rabat
+    }
+    INDSAMLING {
+        int id PK
+        varchar status
+        timestamptz anmodet
+    }
+```
+
 ## Hvorfor modellen ser sådan ud
 
 | Valg | Hvorfor |
@@ -180,7 +216,17 @@ ORDER BY gns_rabat;
 
 ---
 
+## ER-diagrammet i FigJam
+
+ER-diagrammet er også tegnet i FigJam på siden *ER-diagram* (27/11). Det viser de tre tabeller med kolonner, nøgler (PK, FK, UK) og kardinaliteter med krage-fod-notation, plus fire noter om kardinalitet, UNIQUE-reglen, de to stregkoder og tidszoner.
+
+| Symbol | Betyder |
+|---|---|
+| To streger (‖) ved `store` og `product` | Præcis én |
+| Cirkel og krage-fod (o<) ved `measurement` | Nul eller mange |
+| UK på tre kolonner i `measurement` | De tre kolonner er unikke sammen, ikke hver for sig |
+
 ## Næste skridt
 
-- Tegn ER-diagrammet i FigJam med kardinaliteter (del 6 af [planen](../projekt/status-og-plan.md)).
 - Forbind Tableau direkte til PostgreSQL, se [Tableau](../teknik/tableau.md).
+- Dashboardet er del 7 af [planen](../projekt/status-og-plan.md).

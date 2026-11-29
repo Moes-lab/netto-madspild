@@ -4,7 +4,7 @@
 
 > [!NOTE]
 > **Kort fortalt**
-> Hver time fra kl. 7 til 22 henter `opdater.sh` de nedsatte varer fra Salling Groups Food Waste API. Svaret gemmes uændret som en fil, lægges ind i PostgreSQL og vises i dashboardet. Det er projektets svar på eksamensopgavens krav: "opstil en løsningsmodel for, hvordan data kunne hentes ind i systemet". Diagrammet findes også i FigJam på siden *Dataflow*.
+> Hver time fra kl. 7 til 22 henter collectoren (containeren `netto-collector`) de nedsatte varer fra Salling Groups Food Waste API. Svaret gemmes uændret som en fil, lægges ind i PostgreSQL og vises i dashboardet. Det er projektets svar på eksamensopgavens krav: "opstil en løsningsmodel for, hvordan data kunne hentes ind i systemet". Diagrammet findes også i FigJam på siden *Dataflow*.
 
 | Begreb | Forklaring |
 |---|---|
@@ -27,8 +27,8 @@ flowchart LR
         foodApi["Food Waste API<br/>GET /v1/food-waste/?zip=2450"]
     end
     subgraph computer["Projektets computer"]
-        task["Windows Opgavestyring<br/>hver time kl. 7–22"]
-        opdater["opdater.sh"]
+        task["Collector-container<br/>loop.sh, hver time kl. 7–22"]
+        opdater["indsaml.sh"]
         hent["hent.sh<br/>curl med API-nøgle fra .env"]
         raw["data/ÅÅÅÅ-MM-DD/TTMM.json<br/>rådata, overskrives aldrig"]
         fejl["data/fejl/<br/>svar uden status 200"]
@@ -55,7 +55,7 @@ flowchart LR
 | # | Trin | Hvem eller hvad | Ud | Ved fejl |
 |---|---|---|---|---|
 | 1 | Butikken sætter en vare ned i MyStore | Morgenholdet (PROC-05 i BPMN) | Nedmærkningen bliver synlig i API'et | |
-| 2 | Opgaven starter `opdater.sh` | Windows Opgavestyring, hver time 7–22 | | Kører på batteri. Er computeren slukket, køres den ved næste start |
+| 2 | `loop.sh` starter `indsaml.sh` | Containeren `netto-collector`, lige efter hver hele time 7–22 | | Containeren genstarter selv. Er computeren slukket, springes de timer over |
 | 3 | `hent.sh` kalder API'et | `curl` med nøglen fra `.env` i headeren | JSON-svar | |
 | 4 | Svaret gemmes som fil | `hent.sh` | `data/ÅÅÅÅ-MM-DD/TTMM.json` | Uden status 200: `data/fejl/`, og `hent.log` markerer `FEJL` |
 | 5 | Filerne lægges i databasen | `npm run seed` (Drizzle) | Nye rækker i `store`, `product`, `measurement` | Kører databasen ikke, springes trinnet over. Filen kommer med næste gang |
@@ -85,5 +85,5 @@ flowchart LR
 ## Begrænsninger og næste skridt
 
 - **Intet salg i data.** API'et viser kun, hvad der er sat ned lige nu. Salget kan kun skønnes ud fra fald i antal mellem to målinger, og et fald kan også være kassation.
-- **Kører på én computer.** Er den slukket, eller kører Docker ikke, hentes der ikke data. I TO-BE-arkitekturen (del 9) flyttes indsamlingen til en container ("collector"), så hele systemet kan startes med `docker compose up`.
+- **Kører på én computer.** Er den slukket, eller kører Docker ikke, hentes der ikke data. Indsamlingen kører nu i en container (27/11), så hele systemet kan flyttes til en server med `docker compose up`.
 - **Kun postnummer 2450.** Flere butikker kræver flere kald eller `geo`-søgning i API'et.

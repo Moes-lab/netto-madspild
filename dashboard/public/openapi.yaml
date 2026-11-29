@@ -1,0 +1,694 @@
+openapi: 3.1.0
+info:
+  title: Madspilds-radaren API
+  version: 1.0.0
+  description: |
+    REST-API til Madspilds-radaren. Målinger af nedsatte varer i tre Netto-butikker (postnummer 2450) kan kun læses:
+    de kommer fra Salling Groups offentlige Food Waste API og ændres aldrig. API'ets egne data kan oprettes, ændres og
+    slettes: kvitteringer for tjekkede områder (TO-BE-09), genvurderinger kl. 14 (TO-BE-10/11) og anmodninger om en måling.
+    Kører lokalt og har endnu ingen login. Alle tider er dansk tid.
+tags:
+  - { name: Dashboard, description: Færdige tal til dashboardet }
+  - { name: Butikker }
+  - { name: Målinger, description: Kun læsning. Rådata fra Salling Groups API }
+  - { name: Kvitteringer, description: Morgenholdet kvitterer for et område (TO-BE-09) }
+  - { name: Genvurderinger, description: Souschefens genvurdering kl. 14 (TO-BE-10 og 11) }
+  - { name: Indsamlinger, description: Bed collectoren om en måling nu }
+  - { name: Radar, description: "Beregninger oven på målingerne: dagens liste (TO-BE-02/03), anbefalet rabat (TO-BE-05), ikke-sælger (TO-BE-10) og skønnet salg" }
+  - { name: Login, description: "To roller: medarbejder (kvitteringer) og souschef (alt i egen butik). GET er åben; ændringer kræver login" }
+  - { name: Rabatregler, description: Regel pr. varegruppe for hvornår og hvor meget der sættes ned (højst 50 %) }
+servers:
+  - url: http://localhost:3001
+    description: Lokal server (Docker Compose eller npm run start)
+paths:
+  /api/oversigt:
+    get:
+      tags: [Dashboard]
+      summary: Nøgletal og grafdata for de valgte filtre
+      description: Alle filtre er valgfrie. Ukendte værdier ignoreres (behandles som "alle").
+      operationId: hentOversigt
+      parameters:
+        - name: butik
+          in: query
+          description: Butikkens navn som i API'et
+          schema: { type: string, example: Netto Tranehavevej }
+        - name: kategori
+          in: query
+          description: Første niveau i kategorien. "Ukendt" = varer uden kategori
+          schema: { type: string, example: "Kød & fisk" }
+        - name: fra
+          in: query
+          description: Første dato (dansk tid), ÅÅÅÅ-MM-DD
+          schema: { type: string, format: date, example: "2026-11-16" }
+        - name: til
+          in: query
+          description: Sidste dato (dansk tid), ÅÅÅÅ-MM-DD
+          schema: { type: string, format: date, example: "2026-11-27" }
+      responses:
+        "200":
+          description: Tallene for udvalget
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Oversigt" }
+        "503":
+          description: Databasen svarer ikke
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fejl: { type: string, example: "Databasen svarer ikke. Kører netto-postgres?" }
+  /api/butikker:
+    get:
+      tags: [Butikker]
+      summary: Alle butikker
+      operationId: hentButikker
+      responses:
+        "200": { description: Liste, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Butik" } } } } }
+        "503": { $ref: "#/components/responses/DbFejl" }
+  /api/butikker/{id}:
+    get:
+      tags: [Butikker]
+      summary: Én butik
+      operationId: hentButik
+      parameters: [{ $ref: "#/components/parameters/ButikId" }]
+      responses:
+        "200": { description: Butikken, content: { application/json: { schema: { $ref: "#/components/schemas/Butik" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+  /api/maalinger:
+    get:
+      tags: [Målinger]
+      summary: Nedsatte varer fra målingerne, nyeste først, i sider
+      description: Ugyldige filtre giver 400 (modsat /api/oversigt, der ignorerer dem). Testkørsler er fjernet.
+      operationId: hentMaalinger
+      parameters:
+        - { name: butik, in: query, schema: { type: string }, description: Butikkens navn (se /api/butikker) }
+        - { name: kategori, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: fra, in: query, schema: { type: string, format: date } }
+        - { name: til, in: query, schema: { type: string, format: date } }
+        - { name: side, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: antal, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: Én side
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  side: { type: integer }
+                  antal: { type: integer }
+                  total: { type: integer }
+                  sider: { type: integer }
+                  data: { type: array, items: { $ref: "#/components/schemas/Maaling" } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+  /api/maalinger/{id}:
+    get:
+      tags: [Målinger]
+      summary: Én nedsat vare fra én måling
+      operationId: hentMaaling
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Målingen, content: { application/json: { schema: { $ref: "#/components/schemas/Maaling" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+  /api/kvitteringer:
+    get:
+      tags: [Kvitteringer]
+      summary: Kvitteringer for en dag (standard i dag)
+      operationId: hentKvitteringer
+      parameters:
+        - { name: butikId, in: query, schema: { type: string, minLength: 36, maxLength: 36 } }
+        - { name: dato, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: Liste, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Kvittering" } } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+    post:
+      tags: [Kvitteringer]
+      summary: Kvittér et område som tjekket
+      operationId: opretKvittering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NyKvittering" }
+            example: { butikId: "0a1b2c3d-0000-0000-0000-000000000000", omraade: "Mejeri, reol 3", rolle: morgenhold, kommentar: null }
+      description: "Kræver login som medarbejder eller souschef. Kun i egen butik."
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "201": { description: Oprettet, headers: { Location: { $ref: "#/components/headers/Location" } }, content: { application/json: { schema: { $ref: "#/components/schemas/Kvittering" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "409": { description: Området er allerede kvitteret i dag, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+        "415": { $ref: "#/components/responses/IkkeJson" }
+  /api/kvitteringer/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Kvitteringer]
+      summary: Én kvittering
+      operationId: hentKvittering
+      responses:
+        "200": { description: Kvitteringen, content: { application/json: { schema: { $ref: "#/components/schemas/Kvittering" } } } }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+    put:
+      tags: [Kvitteringer]
+      summary: Erstat område, rolle og kommentar (alle felter skal med)
+      operationId: erstatKvittering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [omraade, rolle, kommentar]
+              properties:
+                omraade: { type: string, maxLength: 100 }
+                rolle: { $ref: "#/components/schemas/Rolle" }
+                kommentar: { type: [string, "null"], maxLength: 300 }
+      description: "Kræver login som medarbejder eller souschef. Kun i egen butik."
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "200": { description: Opdateret, content: { application/json: { schema: { $ref: "#/components/schemas/Kvittering" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+        "409": { description: Et andet område med samme navn er kvitteret i dag }
+        "415": { $ref: "#/components/responses/IkkeJson" }
+    delete:
+      tags: [Kvitteringer]
+      summary: Fortryd en kvittering
+      operationId: sletKvittering
+      description: "Kræver login som medarbejder eller souschef. Kun i egen butik."
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "204": { description: Slettet (intet indhold) }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+  /api/genvurderinger:
+    get:
+      tags: [Genvurderinger]
+      summary: Genvurderinger for en dag (standard i dag)
+      operationId: hentGenvurderinger
+      parameters:
+        - { name: butikId, in: query, schema: { type: string, minLength: 36, maxLength: 36 } }
+        - { name: dato, in: query, schema: { type: string, format: date } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/Status" } }
+      responses:
+        "200": { description: Liste, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Genvurdering" } } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+    post:
+      tags: [Genvurderinger]
+      summary: Sæt en nedsat vare på listen til genvurdering
+      description: "offerEan skal findes som nedsat vare i butikken. Kræver login som souschef. Kun i egen butik."
+      operationId: opretGenvurdering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [butikId, offerEan]
+              properties:
+                butikId: { type: string, minLength: 36, maxLength: 36 }
+                offerEan: { type: string, pattern: "^[0-9]{8,14}$" }
+                kommentar: { type: [string, "null"], maxLength: 300 }
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "201": { description: Oprettet, headers: { Location: { $ref: "#/components/headers/Location" } }, content: { application/json: { schema: { $ref: "#/components/schemas/Genvurdering" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "409": { description: Varen er allerede på listen i dag }
+        "415": { $ref: "#/components/responses/IkkeJson" }
+  /api/genvurderinger/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Genvurderinger]
+      summary: Én genvurdering
+      operationId: hentGenvurdering
+      responses:
+        "200": { description: Genvurderingen, content: { application/json: { schema: { $ref: "#/components/schemas/Genvurdering" } } } }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+    patch:
+      tags: [Genvurderinger]
+      summary: Ret en del (status, nyRabat og/eller kommentar)
+      operationId: retGenvurdering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenvurderingAendring" }
+            example: { status: sat_ned, nyRabat: 40 }
+      description: "Kræver login som souschef. Kun i egen butik."
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "200": { description: Opdateret, content: { application/json: { schema: { $ref: "#/components/schemas/Genvurdering" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+        "415": { $ref: "#/components/responses/IkkeJson" }
+    put:
+      tags: [Genvurderinger]
+      summary: Erstat status, nyRabat og kommentar (alle felter skal med)
+      operationId: erstatGenvurdering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/GenvurderingAendring" }
+                - { required: [status, nyRabat, kommentar] }
+      description: "Kræver login som souschef. Kun i egen butik."
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "200": { description: Opdateret, content: { application/json: { schema: { $ref: "#/components/schemas/Genvurdering" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+        "415": { $ref: "#/components/responses/IkkeJson" }
+    delete:
+      tags: [Genvurderinger]
+      summary: Fjern varen fra listen
+      operationId: sletGenvurdering
+      description: "Kræver login som souschef. Kun i egen butik."
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "204": { description: Slettet (intet indhold) }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+  /api/indsamlinger:
+    get:
+      tags: [Indsamlinger]
+      summary: De seneste 20 anmodninger
+      operationId: hentIndsamlinger
+      responses:
+        "200": { description: Liste, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Indsamling" } } } } }
+    post:
+      tags: [Indsamlinger]
+      summary: Bed collectoren om en måling nu
+      description: Svarer 202, fordi målingen laves af collectoren inden for ca. 20 sekunder. Følg status på Location-adressen. Højst én ekstra måling pr. 15 minutter (API-kvoten).
+      operationId: opretIndsamling
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "202": { description: Modtaget, headers: { Location: { $ref: "#/components/headers/Location" } }, content: { application/json: { schema: { $ref: "#/components/schemas/Indsamling" } } } }
+        "409": { description: Der venter allerede en indsamling (Location peger på den), content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+        "429":
+          description: For tidligt. Seneste måling er under 15 minutter gammel
+          headers: { Retry-After: { description: Sekunder til næste forsøg, schema: { type: integer } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } }
+  /api/indsamlinger/{id}:
+    get:
+      tags: [Indsamlinger]
+      summary: Status på en anmodning
+      operationId: hentIndsamling
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Anmodningen, content: { application/json: { schema: { $ref: "#/components/schemas/Indsamling" } } } }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+  /api/dagens-liste:
+    get:
+      tags: [Radar]
+      summary: Dagens liste til morgenholdet, delt på områder (TO-BE-02 og 03)
+      description: Nedsatte varer fra seneste måling, hvis tilbud slutter inden for regelens antal dage. Viser om området er kvitteret. Kun varer, der allerede er sat ned, kan ses i Salling Groups API.
+      operationId: hentDagensListe
+      parameters:
+        - { name: butik, in: query, required: true, description: Butikkens navn, schema: { type: string } }
+        - { name: dato, in: query, description: Standard er i dag (dansk tid), schema: { type: string, format: date } }
+      responses:
+        "200": { description: Listen, content: { application/json: { schema: { $ref: "#/components/schemas/DagensListe" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+        "503": { $ref: "#/components/responses/DbFejl" }
+  /api/ikke-saelger:
+    get:
+      tags: [Radar]
+      summary: Nedsatte varer, der ikke sælger (grundlag for genvurderingen kl. 14)
+      operationId: hentIkkeSaelger
+      parameters:
+        - { $ref: "#/components/parameters/ButikNavn" }
+        - { $ref: "#/components/parameters/Timer" }
+      responses:
+        "200":
+          description: Varer, hvor antallet ikke er faldet i mindst `timer` timer
+          content: { application/json: { schema: { type: object, properties: { timer: { type: integer }, antal: { type: integer }, varer: { type: array, items: { $ref: "#/components/schemas/IkkeSaelger" } } } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "503": { $ref: "#/components/responses/DbFejl" }
+  /api/anbefalinger:
+    get:
+      tags: [Radar]
+      summary: Anbefalet rabat pr. vare ud fra rabatreglerne (TO-BE-05)
+      description: "Sælger ikke: +15 procentpoint op til regelens loft. Under startrabatten: op til startrabatten. Ellers behold."
+      operationId: hentAnbefalinger
+      parameters:
+        - { $ref: "#/components/parameters/ButikNavn" }
+        - { $ref: "#/components/parameters/Timer" }
+        - { name: vare, in: query, description: Offer EAN (den gule etiket), schema: { type: string, pattern: "^[0-9]{8,14}$" } }
+        - { name: handling, in: query, schema: { type: string, enum: ["sæt ned", "ved loftet", "behold"] } }
+      responses:
+        "200":
+          description: Anbefalingerne, de vigtigste først
+          content: { application/json: { schema: { type: object, properties: { timer: { type: integer }, antal: { type: integer }, anbefalinger: { type: array, items: { $ref: "#/components/schemas/Anbefaling" } } } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+        "503": { $ref: "#/components/responses/DbFejl" }
+  /api/salg:
+    get:
+      tags: [Radar]
+      summary: Skønnet salg pr. kategori eller vare
+      description: Summen af alle fald i antal mellem to målinger af samme tilbud. Et skøn, fordi et fald også kan være kassation eller flytning.
+      operationId: hentSalg
+      parameters:
+        - { name: gruppe, in: query, schema: { type: string, enum: [kategori, vare], default: kategori } }
+        - { $ref: "#/components/parameters/ButikNavn" }
+        - { name: kategori, in: query, schema: { type: string } }
+        - { name: fra, in: query, schema: { type: string, format: date } }
+        - { name: til, in: query, schema: { type: string, format: date } }
+        - { name: antal, in: query, description: Kun ved gruppe=vare, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200": { description: Skønnet salg, content: { application/json: { schema: { type: object, properties: { gruppe: { type: string }, note: { type: string }, data: { type: array, items: { type: object } } } } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "503": { $ref: "#/components/responses/DbFejl" }
+  /api/rabatregler:
+    get:
+      tags: [Rabatregler]
+      summary: Alle rabatregler (Standard først)
+      operationId: listRabatregler
+      responses:
+        "200": { description: Reglerne, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Rabatregel" } } } } }
+        "503": { $ref: "#/components/responses/DbFejl" }
+  /api/rabatregler/{kategori}:
+    parameters:
+      - { name: kategori, in: path, required: true, description: Kategoriens navn (URL-kodet), eller Standard, schema: { type: string, minLength: 1, maxLength: 100 } }
+    get:
+      tags: [Rabatregler]
+      summary: Én regel
+      operationId: hentRabatregel
+      responses:
+        "200": { description: Reglen, content: { application/json: { schema: { $ref: "#/components/schemas/Rabatregel" } } } }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+    put:
+      tags: [Rabatregler]
+      summary: Opret eller erstat en regel
+      operationId: gemRabatregel
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NyRabatregel" } } } }
+      description: "Kræver login som souschef."
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "200": { description: Reglen er erstattet, content: { application/json: { schema: { $ref: "#/components/schemas/Rabatregel" } } } }
+        "201": { description: Reglen er oprettet, headers: { Location: { $ref: "#/components/headers/Location" } }, content: { application/json: { schema: { $ref: "#/components/schemas/Rabatregel" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "415": { $ref: "#/components/responses/IkkeJson" }
+    delete:
+      tags: [Rabatregler]
+      summary: Slet en kategori-regel (kategorien bruger så Standard)
+      operationId: sletRabatregel
+      description: "Kræver login som souschef."
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+        "403": { $ref: "#/components/responses/Forbudt" }
+        "204": { description: Slettet }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+        "409": { description: Standard-reglen kan ikke slettes, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+  /api/login:
+    post:
+      tags: [Login]
+      summary: Log ind og få et token (gælder 8 timer)
+      description: "Token sendes som Authorization: Bearer <token> eller via cookien radar_session (HttpOnly, SameSite=Strict). Højst 5 forkerte forsøg pr. brugernavn pr. 15 minutter."
+      operationId: login
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [brugernavn, adgangskode], properties: { brugernavn: { type: string }, adgangskode: { type: string, format: password } } } } } }
+      responses:
+        "200": { description: Logget ind, headers: { Set-Cookie: { schema: { type: string } } }, content: { application/json: { schema: { type: object, properties: { token: { type: string }, udloeber: { type: string, format: date-time }, bruger: { $ref: "#/components/schemas/Bruger" } } } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "401": { description: Forkert brugernavn eller adgangskode, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+        "415": { $ref: "#/components/responses/IkkeJson" }
+        "429": { description: For mange forkerte forsøg, headers: { Retry-After: { schema: { type: integer } } }, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+  /api/logout:
+    post:
+      tags: [Login]
+      summary: Log ud (sletter cookien)
+      operationId: logout
+      responses:
+        "204": { description: Logget ud }
+  /api/mig:
+    get:
+      tags: [Login]
+      summary: Hvem er logget ind?
+      operationId: hentMig
+      security: [{ bearer: [] }, { cookie: [] }]
+      responses:
+        "200": { description: Brugeren, content: { application/json: { schema: { $ref: "#/components/schemas/Bruger" } } } }
+        "401": { $ref: "#/components/responses/IkkeLoggetInd" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, description: Token fra POST /api/login }
+    cookie: { type: apiKey, in: cookie, name: radar_session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    ButikId: { name: id, in: path, required: true, schema: { type: string, minLength: 36, maxLength: 36 } }
+    ButikNavn: { name: butik, in: query, description: "Butikkens navn, fx Netto Støberiet. Uden: alle butikker", schema: { type: string } }
+    Timer: { name: timer, in: query, description: Hvor mange timer antallet skal have stået stille, schema: { type: integer, minimum: 1, maximum: 24, default: 3 } }
+  headers:
+    Location: { description: Adressen på den nye eller ventende ressource, schema: { type: string } }
+  responses:
+    Ugyldig: { description: Ugyldigt input. felter viser hvad der er galt, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+    IkkeFundet: { description: Findes ikke, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+    IkkeJson: { description: Body er ikke JSON (Content-Type skal være application/json), content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+    IkkeLoggetInd: { description: Ikke logget ind (eller token er ugyldigt/udløbet), headers: { WWW-Authenticate: { schema: { type: string } } }, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+    Forbudt: { description: Rollen eller butikken må ikke dette, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+    DbFejl: { description: Databasen svarer ikke, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+  schemas:
+    Fejl:
+      type: object
+      required: [fejl]
+      properties:
+        fejl: { type: string }
+        felter: { type: object, additionalProperties: { type: string }, description: Felt og forklaring }
+    Rolle: { type: string, enum: [morgenhold, aftenhold, souschef, butikschef], description: En rolle, aldrig et navn }
+    Status: { type: string, enum: [afventer, sat_ned, solgt, kasseret] }
+    Butik:
+      type: object
+      properties: { id: { type: string }, navn: { type: string }, adresse: { type: string }, postnr: { type: string }, by: { type: string } }
+    Maaling:
+      type: object
+      properties:
+        id: { type: integer }
+        maalt: { type: string, example: "2026-11-27T19:00" }
+        butik: { type: string }
+        kategori: { type: string }
+        underkategori: { type: [string, "null"] }
+        vare: { type: string }
+        productEan: { type: string }
+        offerEan: { type: string }
+        prisFoer: { type: number }
+        prisEfter: { type: number }
+        rabat: { type: number }
+        antal: { type: number }
+        tilbudSlut: { type: string }
+    NyKvittering:
+      type: object
+      required: [butikId, omraade, rolle]
+      properties:
+        butikId: { type: string, minLength: 36, maxLength: 36 }
+        omraade: { type: string, minLength: 1, maxLength: 100 }
+        rolle: { $ref: "#/components/schemas/Rolle" }
+        kommentar: { type: [string, "null"], maxLength: 300 }
+    Kvittering:
+      allOf:
+        - { $ref: "#/components/schemas/NyKvittering" }
+        - type: object
+          properties:
+            id: { type: integer }
+            butik: { type: string }
+            dato: { type: string, format: date }
+            oprettet: { type: string }
+    GenvurderingAendring:
+      type: object
+      properties:
+        status: { $ref: "#/components/schemas/Status" }
+        nyRabat: { type: [number, "null"], exclusiveMinimum: 0, maximum: 50, description: Højst 50 % (butikkens regel) }
+        kommentar: { type: [string, "null"], maxLength: 300 }
+    Genvurdering:
+      type: object
+      properties:
+        id: { type: integer }
+        butikId: { type: string }
+        butik: { type: string }
+        offerEan: { type: string }
+        vare: { type: [string, "null"] }
+        rabatNu: { type: [number, "null"], description: Rabatten i seneste måling }
+        dato: { type: string, format: date }
+        status: { $ref: "#/components/schemas/Status" }
+        nyRabat: { type: [number, "null"] }
+        kommentar: { type: [string, "null"] }
+        opdateret: { type: string }
+    Indsamling:
+      type: object
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [afventer, koerer, faerdig, fejl] }
+        anmodet: { type: string }
+        startet: { type: [string, "null"] }
+        afsluttet: { type: [string, "null"] }
+        besked: { type: [string, "null"] }
+    Oversigt:
+      type: object
+      required: [filter, kpi, butikker, overTid, kategorier, niveauer, rabatNiveau, koed, varer]
+      properties:
+        filter:
+          type: object
+          description: De filtre, der faktisk blev brugt (efter kontrol)
+          properties:
+            butik: { type: string }
+            kategori: { type: string }
+            fra: { type: string, format: date }
+            til: { type: string, format: date }
+        kpi:
+          type: object
+          properties:
+            maalinger: { type: integer, description: Antal målinger i udvalget }
+            seneste: { type: [string, "null"], description: "Seneste måling, DD/MM TT:MM", example: "27/11 19:00" }
+            senesteAntal: { type: integer, description: Nedsatte varer i seneste måling }
+            gnsRabat: { type: [number, "null"], description: Gennemsnitlig rabat i procent }
+            koedAndel: { type: [number, "null"], description: Kødvarers andel i procent }
+            koedRabat: { type: [number, "null"], description: Gennemsnitlig rabat på kød i procent }
+            andreRabat: { type: [number, "null"], description: Gennemsnitlig rabat på andre varer i procent }
+        butikker:
+          type: array
+          items: { type: string }
+        overTid:
+          type: array
+          description: Ét punkt pr. måling med antal nedsatte varer pr. butik (butikkens navn er nøglen)
+          items:
+            type: object
+            properties:
+              maalt: { type: string, example: "27/11 19:00" }
+            additionalProperties: { type: integer }
+        kategorier:
+          type: array
+          description: Antal og gennemsnitlig rabat pr. kategori (uden kategorifilteret, så alle kan vælges)
+          items:
+            type: object
+            properties:
+              kategori: { type: string }
+              antal: { type: integer }
+              gnsRabat: { type: number }
+        niveauer:
+          type: array
+          items: { type: string }
+          example: ["Under 30 %", "30-49 %", "50 % og mere"]
+        rabatNiveau:
+          type: array
+          description: Antal pr. rabatniveau pr. kategori (niveauets navn er nøglen)
+          items:
+            type: object
+            properties:
+              kategori: { type: string }
+            additionalProperties: { type: integer }
+        koed:
+          type: array
+          items:
+            type: object
+            properties:
+              gruppe: { type: string, enum: ["Kød", "Andre varer"] }
+              antal: { type: integer }
+              gnsRabat: { type: number }
+              andel50: { type: number, description: Procent af varerne med 50 % rabat eller mere }
+        varer:
+          type: array
+          description: Højst 25 varer fra seneste måling, laveste rabat først
+          items:
+            type: object
+            properties:
+              vare: { type: string }
+              butik: { type: string }
+              kategori: { type: string }
+              rabat: { type: number }
+              prisFoer: { type: number }
+              prisEfter: { type: number }
+              antal: { type: number }
+              slut: { type: string, description: "Tilbuddet slutter, DD/MM TT:MM (dansk tid)" }
+    Rabatregel:
+      type: object
+      properties:
+        kategori: { type: string }
+        dageFoer: { type: integer, minimum: 1, maximum: 7, description: Antal dage før udløb varen kommer på listen }
+        startRabat: { type: number, exclusiveMinimum: 0, maximum: 50 }
+        maksRabat: { type: number, exclusiveMinimum: 0, maximum: 50 }
+        aktiv: { type: boolean }
+        opdateret: { type: string }
+    NyRabatregel:
+      type: object
+      required: [dageFoer, startRabat, maksRabat]
+      properties:
+        dageFoer: { type: integer, minimum: 1, maximum: 7 }
+        startRabat: { type: number, exclusiveMinimum: 0, maximum: 50 }
+        maksRabat: { type: number, exclusiveMinimum: 0, maximum: 50, description: Mindst startRabat }
+        aktiv: { type: boolean, default: true }
+    IkkeSaelger:
+      type: object
+      properties:
+        butik: { type: string }
+        offerEan: { type: string }
+        vare: { type: string }
+        kategori: { type: string }
+        rabat: { type: number }
+        antal: { type: number }
+        antalFoer: { type: number }
+        siden: { type: string }
+        tilbudSlut: { type: string }
+        anbefaletRabat: { type: number }
+        regel: { type: string }
+        paaListen: { type: boolean, description: Er allerede sat på dagens genvurdering }
+    Anbefaling:
+      type: object
+      properties:
+        butik: { type: string }
+        offerEan: { type: string }
+        vare: { type: string }
+        kategori: { type: string }
+        rabat: { type: number }
+        antal: { type: number }
+        tilbudSlut: { type: string }
+        regel: { type: string }
+        startRabat: { type: number }
+        maksRabat: { type: number }
+        anbefaletRabat: { type: number }
+        handling: { type: string, enum: ["sæt ned", "ved loftet", "behold"] }
+        grund: { type: string }
+    DagensListe:
+      type: object
+      properties:
+        butik: { type: string }
+        dato: { type: string, format: date }
+        antalVarer: { type: integer }
+        note: { type: string }
+        omraader:
+          type: array
+          items:
+            type: object
+            properties:
+              omraade: { type: string }
+              dageFoer: { type: integer }
+              kvitteret: { type: [object, "null"], properties: { rolle: { $ref: "#/components/schemas/Rolle" }, kl: { type: string } } }
+              varer: { type: array, items: { type: object, properties: { offerEan: { type: string }, vare: { type: string }, rabat: { type: number }, antal: { type: number }, tilbudSlut: { type: string } } } }
+    Bruger:
+      type: object
+      properties:
+        id: { type: integer }
+        brugernavn: { type: string, description: "Kun rolle og nummer, aldrig et personnavn, fx souschef-1" }
+        rolle: { type: string, enum: [medarbejder, souschef] }
+        butikId: { type: string }
+        butik: { type: string }

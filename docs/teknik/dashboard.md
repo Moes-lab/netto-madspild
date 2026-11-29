@@ -71,7 +71,7 @@ Kør i mappen `dashboard/` (i PowerShell: `npm.cmd`):
 | Byg og kør | `npm run build` og derefter `npm run start` |
 | Åbn | <http://localhost:3001> |
 
-Serveren kører, til computeren genstartes, eller vinduet lukkes. Databasen skal køre (Docker Desktop).
+I drift kører dashboardet i containeren `netto-web` (`docker compose up -d` i projektmappen) og logger ind som `dashboard_laeser`, der kun må læse. `npm run dev` bruges kun til udvikling. API-dokumentation: <http://localhost:3001/api-docs>.
 
 > [!NOTE]
 > Eksamensopgaven nævner Tableau som et eksempel under forretningsanalyse. I Netto-projektet bruger vi vores eget dashboard. Gruppens eksamenscase kan stadig kræve Tableau. Filerne i `tableau/` er ikke færdige og bruges ikke.

@@ -30,13 +30,29 @@
 
 `hent.sh` gemmer målingen i `data/ÅÅÅÅ-MM-DD/TTMM.json` og skriver én linje i `hent.log`. Går noget galt, gemmes svaret i `data/fejl/`, og linjen i loggen starter med `FEJL`. Kører man to gange i samme minut, får den nye fil sekunder på navnet. Intet bliver overskrevet.
 
-`opdater.sh` køres også automatisk hver time fra kl. 7 til 22 af opgaven "Madspilds-radaren opdater" i Windows Opgavestyring, se [Tableau](tableau.md#live-forbindelse-til-postgresql-opdaterer-selv).
+De automatiske målinger laves nu af containeren `netto-collector`. Opgaven "Madspilds-radaren opdater" i Windows Opgavestyring er slået fra (27/11), så der ikke hentes dobbelt. Den kan slås til igen med `Enable-ScheduledTask -TaskName "Madspilds-radaren opdater"`.
 
 `lav_csv.py` skriver `export/maalinger.csv` og slutter med fx `Færdig: 1032 rækker fra 17 målinger`.
 
 ---
 
-## PostgreSQL med Drizzle
+## Hele systemet med Docker Compose
+
+Kør i projektmappen. Kræver to filer, der ikke er i Git: `postgres-drizzle/.env` (`POSTGRES_PASSWORD`, `DATABASE_URL`, `DASHBOARD_PASSWORD`, `DASHBOARD_APP_PASSWORD`) og `dashboard/.env.docker.local` (`PGPASSWORD=` samme som `DASHBOARD_APP_PASSWORD`).
+
+| Hvad | Kommando |
+|---|---|
+| Byg og start alt | `docker compose up -d --build` |
+| Se status | `docker compose ps` |
+| Se collectorens log | `docker compose logs -f collector` eller `tail -5 opdater.log` |
+| Tag en måling nu | `docker exec netto-collector bash /app/collector/indsaml.sh` |
+| Stop (data bliver) | `docker compose stop` |
+| Backup af databasen | `docker exec netto-postgres pg_dump -U netto netto > backup.sql` |
+| Test hele API'et (i `dashboard/`) | `npm test` (PowerShell: `npm.cmd test`) |
+
+Dashboard: <http://localhost:3001> · API-dokumentation: <http://localhost:3001/api-docs>
+
+## PostgreSQL med Drizzle (udvikling)
 
 Kør kommandoerne i mappen `postgres-drizzle/`. I PowerShell skrives `npm.cmd` i stedet for `npm`.
 
@@ -68,6 +84,25 @@ docker exec netto-postgres psql -U netto -d netto -c "SELECT COUNT(*) FROM measu
 Flere eksempler på SQL står i [Datamodel](../data/datamodel.md#eksempler-på-sql).
 
 ---
+
+## Login-brugere
+
+Brugere oprettes af administratoren. Adgangskoden står i en miljøvariabel, så den ikke kommer i kommandohistorikken. Brugernavne er kun rolle og nummer (fx `souschef-1`).
+
+```powershell
+cd dashboard
+$env:NY_ADGANGSKODE = Read-Host "Adgangskode (mindst 12 tegn)"
+node scripts/opret-bruger.mjs souschef-1 souschef <butikId> | docker exec -i netto-postgres psql -U netto -d netto
+Remove-Item Env:NY_ADGANGSKODE
+```
+
+| Kommando | Hvad den gør |
+|---|---|
+| `GET /api/butikker` | Finder `butikId` |
+| `docker exec netto-postgres psql -U netto -d netto -c "UPDATE bruger SET aktiv = false WHERE brugernavn = 'souschef-1'"` | Spærrer en bruger med det samme |
+| `npm test` | Læser test-brugernes adgangskoder fra `dashboard/.env.local` (`TEST_SOUSCHEF_ADGANGSKODE`, `TEST_MEDARBEJDER_ADGANGSKODE`) |
+
+`SESSION_SECRET` ligger i `dashboard/.env.docker.local` (til containeren) og `dashboard/.env.local`. Skiftes den, bliver alle logget ud.
 
 ## MySQL (dag 3)
 

@@ -61,6 +61,7 @@ Detaljer: [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) · [M�
 | [Datakilde: Salling Food Waste API](data/datakilde-salling-api.md) | Hvad API'et giver, felterne og reglerne for brug |
 | [Målinger og fund](data/maalinger-og-fund.md) | Alle målinger, kategorier, rabatter og hvad data viser |
 | [Dataflow](data/dataflow.md) | Løsningsmodel: hvordan data hentes ind, trin for trin, fejl og datakvalitet |
+| [Databasevalg og API](data/databasevalg-og-api.md) | Hvorfor PostgreSQL, source of truth, backup, brugere og rettigheder, OpenAPI |
 | [Datamodel](data/datamodel.md) | ER-diagram og tabellerne `store`, `product`, `measurement` |
 
 ### Teknik
