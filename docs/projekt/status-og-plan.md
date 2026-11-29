@@ -21,6 +21,8 @@
 | 18.–19/11 | Flere målinger |
 | 20/11 | Møde med Netto (Senior Operations Development Manager). Grafer opdateret med 12 målinger |
 | 27/11 | CSV til Tableau og første graf. PostgreSQL med Drizzle (1.032 rækker). Første SQL med `JOIN`. 5 Whys på P5 (RC5). SIPOC. Samlet dokumentation i `docs/`. BPMN TO-BE i Camunda. SWOT og TOWS i FigJam og `docs/`. BMC færdig. ER-diagram i FigJam |
+| 28/11 | Fuldt REST-API (20 adresser), TO-BE-radar i SQL og login med to roller. 13 test bestået |
+| 29/11 | Dokument om AS-IS til TO-BE med argumentation. Brugerrejse (del 11) i `docs/` og FigJam |
 
 ---
 
@@ -56,8 +58,8 @@
 | 8 | Løsningsmodel for dataindhentning (dataflow) | ✅ Færdig 27/11 ([Dataflow](../data/dataflow.md), FigJam-siden *Dataflow*) |
 | 9 | Arkitektur: 3 lag, decisions, boundaries og conventions | ✅ Færdig 27/11 ([Arkitektur](../teknik/arkitektur.md), FigJam-siden *Arkitektur*) |
 | 10 | Databasevalg og OpenAPI | ✅ Færdig 27/11 ([Databasevalg og API](../data/databasevalg-og-api.md)). Plus Docker Compose og læsebruger |
-| 11 | Brugerrejse | ⬜ Næste |
-| 12 | Spec Kit og samlet øve-rapport | ⬜ |
+| 11 | Brugerrejse | ✅ Færdig 29/11 ([Brugerrejse](../analyse/brugerrejse.md), FigJam-siden *Brugerrejse*) |
+| 12 | Spec Kit og samlet øve-rapport | ⬜ Næste |
 
 ## Teknisk backlog
 

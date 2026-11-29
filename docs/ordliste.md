@@ -4,7 +4,7 @@
 
 > [!NOTE]
 > **Kort fortalt**
-> Alle 244 fagbegreber fra dokumentationen samlet ét sted, i alfabetisk rækkefølge. Listen er lavet ud fra begrebstabellerne øverst i de enkelte dokumenter. Kolonnen "Bruges i" viser, hvor begrebet er forklaret.
+> Alle 252 fagbegreber fra dokumentationen samlet ét sted, i alfabetisk rækkefølge. Listen er lavet ud fra begrebstabellerne øverst i de enkelte dokumenter. Kolonnen "Bruges i" viser, hvor begrebet er forklaret.
 
 **Hop til:** [Tegn og tal](#tegn-og-tal) · [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [Ø](#ø) · [Å](#å)
 
@@ -58,6 +58,7 @@
 | **BPMN** | Business Process Model and Notation: en standard for at tegne forretningsprocesser med faste symboler. | [AS-IS analyse](analyse/as-is-analyse.md), [BPMN-tjekliste](analyse/bpmn-tjekliste.md), [Logbog – Dag 4](logbog/dag-4-bpmn-as-is-og-hent-sh.md) |
 | **Branch / `main`** | Et spor i historikken. `main` er hovedsporet. | [Logbog – Dag 2](logbog/dag-2-git-og-netto-data.md) |
 | **Breaking change** | En ændring i API'et, der får eksisterende klienter til at gå i stykker, fx et felt, der skifter navn. | [Databasevalg og API](data/databasevalg-og-api.md) |
+| **Brugerrejse** | En beskrivelse af alt, hvad en bruger gør, tænker og føler, mens hun løser en opgave, fase for fase. På engelsk *user journey* eller *customer journey*. | [Brugerrejse](analyse/brugerrejse.md) |
 | **Business Model Canvas (BMC)** | Et skema med ni felter, der beskriver en forretningsmodel på én side. | [Business Model Canvas](analyse/bmc.md) |
 
 ---
@@ -132,10 +133,12 @@
 | Begreb | Forklaring | Bruges i |
 |---|---|---|
 | **Fakta / vurdering** | *Fakta* har en kilde. *Vurdering* er vores egen konklusion ud fra fakta. | [SWOT og TOWS](analyse/swot-tows.md) |
+| **Fase** | Et afsnit af rejsen med et eget delmål, fx "find varerne". | [Brugerrejse](analyse/brugerrejse.md) |
 | **FIFO** | *First In, First Out*: de ældste varer skal stå forrest og sælges først. | [AS-IS analyse](analyse/as-is-analyse.md), [Interview med souschef](empiri/interview-souschef-2026-11-17.md), [Logbog – Dag 5](logbog/dag-5-5-whys-og-interviewguide.md) |
 | **Filter** | En regel for, hvilke rækker der er med, fx kun én butik. | [Tableau](teknik/tableau.md) |
 | **Flag** | En indstilling til en kommando. **Kort:** én bindestreg + ét bogstav (`-i`). **Langt:** to bindestreger + et ord (`--rm`). Korte flag kan slås sammen: `-it` = `-i -t`. | [Logbog – Dag 1](logbog/dag-1-vaerktoejer-og-api-noegle.md) |
 | **Fremmednøgle (FK)** | En kolonne, der peger på en række i en anden tabel. Databasen afviser en måling for en butik, der ikke findes. | [Datamodel](data/datamodel.md), [Teknisk opsætning](teknik/teknisk-opsaetning.md) |
+| **Følelseskurve** | En kurve, der viser, hvordan brugeren har det i hver fase, fra −2 (meget dårligt) til +2 (meget godt). | [Brugerrejse](analyse/brugerrejse.md) |
 
 ---
 
@@ -143,6 +146,7 @@
 
 | Begreb | Forklaring | Bruges i |
 |---|---|---|
+| **Gain / mulighed** | En forbedring, der fjerner en pain eller gør fasen lettere. | [Brugerrejse](analyse/brugerrejse.md) |
 | **Gateway** | En rude ◇, hvor flowet deler sig. *Exclusive*: kun én vej vælges. *Parallel* (+): alle veje på én gang. | [AS-IS analyse](analyse/as-is-analyse.md), [BPMN-tjekliste](analyse/bpmn-tjekliste.md) |
 | **Gennemsnit** | Summen delt med antallet. | [Målinger og fund](data/maalinger-og-fund.md) |
 | **Git** | Program, der gemmer versioner af mit projekt, en "fortryd-knap med historik". | [Logbog – Dag 2](logbog/dag-2-git-og-netto-data.md), [Teknisk opsætning](teknik/teknisk-opsaetning.md) |
@@ -276,10 +280,12 @@
 
 | Begreb | Forklaring | Bruges i |
 |---|---|---|
+| **Pain** | Noget, der er besværligt, tager tid eller går galt for brugeren. | [Brugerrejse](analyse/brugerrejse.md) |
 | **Pakkehåndtering** | Program, der installerer andre programmer: `apt` (Ubuntu), `winget` (Windows). | [Logbog – Dag 1](logbog/dag-1-vaerktoejer-og-api-noegle.md) |
 | **PATH** | Listen over mapper, hvor terminalen leder efter programmer. En terminal læser den kun, når den starter. | [Logbog – Dag 2](logbog/dag-2-git-og-netto-data.md) |
 | **PDA** | Den håndholdte scanner, som medarbejderne bruger til priser og registrering. | [Interview med souschef](empiri/interview-souschef-2026-11-17.md) |
 | **Persistens** | At data bliver ved med at eksistere. | [Logbog – Dag 3](logbog/dag-3-mysql-i-docker.md) |
+| **Persona** | En beskrivelse af en typisk bruger. Her bruger vi roller i stedet for navne. | [Brugerrejse](analyse/brugerrejse.md) |
 | **PID** | Process ID: nummeret på et program, der kører. | [Fejlfinding](teknik/fejlfinding.md) |
 | **Planlagt opgave** | Et program, Windows starter af sig selv på faste tidspunkter (Opgavestyring). | [Dataflow](data/dataflow.md) |
 | **Pool** | En aktør, fx butikken, kunden eller Salling Groups systemer. | [AS-IS analyse](analyse/as-is-analyse.md), [BPMN-tjekliste](analyse/bpmn-tjekliste.md) |
@@ -289,6 +295,7 @@
 | **PostgreSQL (Postgres)** | En relationel database, ligesom MySQL. Gruppen bruger den til Natklubben. | [Logbog – Dag 6](logbog/dag-6-tableau-postgres-drizzle.md) |
 | **PowerShell** | Windows' egen terminal. Bruges til `docker exec -it` og `npm.cmd`. | [Kommandoer](teknik/kommandoer.md) |
 | **Primary key** | En kolonne, der gør hver række unik (her `id`). | [Logbog – Dag 3](logbog/dag-3-mysql-i-docker.md) |
+| **Primær problemstilling** | Det ene problem, som rejsen især skal belyse. | [Brugerrejse](analyse/brugerrejse.md) |
 | **Primærnøgle (PK)** | Den kolonne, der gør hver række unik, fx `store_id`. | [Datamodel](data/datamodel.md), [Teknisk opsætning](teknik/teknisk-opsaetning.md) |
 | **Problem (P)** | Noget, der går galt eller tager unødig tid i processen, fx at alle varer skal tjekkes. Markeres med ⚡ i diagrammet. | [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) |
 | **Problemformulering** | Det spørgsmål, projektet vil besvare. | [Præsentation](praesentation/slides-moede-netto-2026-11-20.md) |
@@ -370,6 +377,7 @@
 | **TLS-handshake** | Klient og server bliver enige om en **krypteret** forbindelse, før der sendes data. | [Logbog – Dag 2](logbog/dag-2-git-og-netto-data.md) |
 | **TO-BE** | Den fremtidige proces: sådan skal det foregå, når forbedringerne er lavet. | [AS-IS analyse](analyse/as-is-analyse.md), [TO-BE](analyse/to-be-analyse.md) |
 | **Token** | En signeret tekst, som serveren giver ved login, og som klienten sender med hvert kald i stedet for adgangskoden | [Databasevalg og API](data/databasevalg-og-api.md) |
+| **Touchpoint** | Et sted, hvor brugeren møder processen: et menneske, et værktøj, et system eller en fysisk ting, fx PDA'en eller hylden. | [Brugerrejse](analyse/brugerrejse.md) |
 | **TOWS** | Bruger SWOT til at lave strategier ved at kombinere felterne: SO, ST, WO og WT. | [SWOT og TOWS](analyse/swot-tows.md) |
 | **TTY** | En "rigtig" terminal, man kan skrive i. `-it` i `docker exec` kræver en. | [Fejlfinding](teknik/fejlfinding.md) |
 | **.twbx** | En Tableau-fil, hvor data er pakket med. | [Tableau](teknik/tableau.md) |
