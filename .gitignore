@@ -18,3 +18,6 @@ opdater.log
 # CSV-filen laves af scripts/lav_csv.py ud fra data/.
 # Hvorfor: den er afledt data og kan altid laves igen.
 export/
+
+# Claude Codes lokale indstillinger (kan indeholde personlige tilladelser). Spec Kit-skills i .claude/skills skal med i Git.
+.claude/settings.local.json

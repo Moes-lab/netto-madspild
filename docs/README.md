@@ -42,6 +42,7 @@ Detaljer: [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) · [M�
 | [SWOT og TOWS](analyse/swot-tows.md) | Styrker, svagheder, muligheder og trusler, strategier og den valgte strategi |
 | [TO-BE med Madspilds-radaren](analyse/to-be-analyse.md) | Den fremtidige proces: hvad er ændret, opgaverne, antagelser og risici |
 | [Brugerrejse](analyse/brugerrejse.md) | Medarbejderen på morgenholdet og souschefen, AS-IS og TO-BE: faser, touchpoints, pains, muligheder og følelseskurve |
+| [Spec Kit-guide](projekt/spec-kit-guide.md) | Sådan køres Spec Kit på projektet: færdige prompts til constitution, specify, plan, tasks, implement og converge |
 | [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) | Kort overblik: P1–P5 → RC1, RC4, RC5 og den røde tråd |
 | [SIPOC](analyse/sipoc.md) | Leverandører, input, 12 procestrin, output, kunder og waste |
 | [Business Model Canvas](analyse/bmc.md) | Nettos forretningsmodel, AS-IS og TO-BE |
