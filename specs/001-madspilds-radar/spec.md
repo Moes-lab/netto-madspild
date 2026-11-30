@@ -40,6 +40,11 @@
 - Q: Må kød sættes ned 2 dage før? → A: Det er en betinget pilot, indtil butikken har afklaret både tjekdato og nedmærkningsdato. 30 % er en foreslået startværdi (FR-025).
 - Q: Fritekst i kommentarer? → A: Nej. Faste valg (udsolgt, flyttet, beskadiget, andet), så der aldrig kan stå navne (FR-012, HC-10).
 
+### Session 2026-11-29 (/speckit-clarify)
+
+- Q: Hvilke områder skal medarbejderen kunne kvittere for, når et område også må kvitteres uden varer på dagens liste? → A: De øverste varegrupper, som butikken har haft nedsatte varer i inden for de seneste 7 dage, plus "Uden kategori" (FR-001, FR-010).
+- Q: Hvad skal radaren anbefale, når en vares nuværende rabat allerede er over regelens loft (men højst 50 %), og varen ikke sælger? → A: Den nuværende rabat med grunden "over regelens loft". En anbefaling er aldrig lavere end den nuværende rabat (FR-006).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### Prioritet og MVP
@@ -139,10 +144,11 @@ Flowet kan gennemføres uden US8 og US10. Ekstra måling (US10) og registrering 
 1. **Givet** en mejerivare har 20 % rabat, antallet er faldet siden sammenligningsmålingen, og reglen for mejeri har startrabat 25 %, **når** medarbejderen ser varen, **så** er den anbefalede rabat 25 % med grunden "rabatten er under regelens startrabat".
 2. **Givet** en vare har 30 % rabat, antallet er ikke faldet i 3 timer, og regelens loft er 50 %, **når** medarbejderen ser varen, **så** er den anbefalede rabat 45 % med grunden "antallet er ikke faldet i 3 timer".
 3. **Givet** en vare har 40 % rabat, og antallet er ikke faldet i 3 timer, **når** medarbejderen ser varen, **så** er den anbefalede rabat 50 % (loftet), ikke 55 %.
-4. **Givet** en vare har ingen måling mindst 3 timer før den seneste, og rabatten er på eller over startrabatten og højst 50 %, **når** medarbejderen ser varen, **så** anbefales den nuværende rabat med grunden "for få målinger til at se salget".
-5. **Givet** en vare har en målt rabat på 60 %, **når** medarbejderen ser varen, **så** vises 60 % uændret som observation med "kræver manuel vurdering", og der vises ingen anbefalet rabat, uanset om varen sælger.
-6. **Givet** to medarbejdere i hver sin butik ser hver sin vare fra samme varegruppe med samme rabat og samme antal ved de to målinger, **når** de ser anbefalingen på samme tid, **så** får de samme anbefalede rabat.
-7. **Givet** medarbejderen ser en anbefaling, **når** medarbejderen godkender den eller vælger en anden rabat, **så** ændrer radaren intet i Nettos systemer. Prisen sættes af medarbejderen i Nettos eget system.
+4. **Givet** en vare har 45 % rabat, antallet er ikke faldet i 3 timer, og regelens loft er 40 %, **når** medarbejderen ser varen, **så** er den anbefalede rabat 45 % med grunden "over regelens loft", ikke 40 %.
+5. **Givet** en vare har ingen måling mindst 3 timer før den seneste, og rabatten er på eller over startrabatten og højst 50 %, **når** medarbejderen ser varen, **så** anbefales den nuværende rabat med grunden "for få målinger til at se salget".
+6. **Givet** en vare har en målt rabat på 60 %, **når** medarbejderen ser varen, **så** vises 60 % uændret som observation med "kræver manuel vurdering", og der vises ingen anbefalet rabat, uanset om varen sælger.
+7. **Givet** to medarbejdere i hver sin butik ser hver sin vare fra samme varegruppe med samme rabat og samme antal ved de to målinger, **når** de ser anbefalingen på samme tid, **så** får de samme anbefalede rabat.
+8. **Givet** medarbejderen ser en anbefaling, **når** medarbejderen godkender den eller vælger en anden rabat, **så** ændrer radaren intet i Nettos systemer. Prisen sættes af medarbejderen i Nettos eget system.
 
 ---
 
@@ -318,7 +324,7 @@ Flowet kan gennemføres uden US8 og US10. Ekstra måling (US10) og registrering 
 - **Varen forsvinder mellem to målinger** (udsolgt, kasseret, etiketten fjernet, eller datakilden viser den ikke længere): Tæller ikke som solgt. Overblikket viser den som forsvundet. En genvurdering af varen beholder sin status.
 - **Varen er ved loftet og sælger stadig ikke:** Den anbefalede rabat er loftet med grunden "ved loftet". Souschefen beslutter, hvad der skal ske (fx Too Good To Go for brød eller kassation, når datoen er nået).
 - **Målt rabat over 50 %:** Vises uændret med "kræver manuel vurdering" og uden rabatforslag (FR-005).
-- **Kvittering for et område uden varer på listen:** Er tilladt, fordi listen kun dækker varer med gul etiket, og medarbejderen også laver manuelle datotjek i området.
+- **Kvittering for et område uden varer på listen:** Er tilladt, fordi listen kun dækker varer med gul etiket, og medarbejderen også laver manuelle datotjek i området. Et område, butikken ikke har haft nedsatte varer i de seneste 7 dage, findes ikke på listen og kan ikke kvitteres.
 - **Kvittering eller genvurdering i en anden butik:** Afvises med en besked om manglende adgang. Rabatregler og ekstra målinger er fælles og ikke bundet til en butik.
 - **Medarbejder prøver at ændre en regel, en genvurdering eller at bestille en måling:** Afvises med en besked om, at kun souschefen må.
 - **En bruger prøver at ændre en butik, en vare eller en måling:** Afvises altid, også for souschefen, fordi de er observeret i datakilden (HC-05).
@@ -333,7 +339,7 @@ Flowet kan gennemføres uden US8 og US10. Ekstra måling (US10) og registrering 
 
 #### Dagens liste og områder (US1, US9)
 
-- **FR-001**: Systemet MUST for en valgt butik vise dagens liste: de nedsatte varer, der skal tjekkes i dag, delt på områder. Et område er en varegruppe fra datakilden (fx Mejeri & køl, Brød & kager, Kød & fisk). Varer uden varegruppe står under "Uden kategori". *(US1 · TO-BE-02, TO-BE-03)*
+- **FR-001**: Systemet MUST for en valgt butik vise dagens liste: de nedsatte varer, der skal tjekkes i dag, delt på områder. Et område er det øverste niveau af varegruppen i datakilden (fx Mejeri & køl, Brød & kager, Kød & fisk). Varer uden varegruppe står under "Uden kategori". Butikkens områder er de øverste varegrupper, som butikken har haft nedsatte varer i inden for de seneste 7 dage, plus "Uden kategori". Alle butikkens områder vises, også dem uden varer på listen i dag (med 0 varer). *(US1 · TO-BE-02, TO-BE-03)*
 - **FR-002**: En nedsat vare MUST stå på dagens liste, når der er fra 0 til N dage til dens dato, hvor N er "dage før datoen" i varegruppens regel. Standardreglen har N = 1 (dato i dag eller i morgen). For en nedsat vare er datoen tilbuddets slutning i datakilden. *(US1 · TO-BE-03)*
 - **FR-003**: I MVP MUST dagens liste kun rumme varer med gul etiket fra den offentlige datakilde. Listen MUST vise sin dækning tydeligt: at varer uden gul etiket ikke er med, og at medarbejderen laver de øvrige datotjek og kassationen manuelt som i dag. *(US1 · TO-BE-analysens "vigtigste hul" · princip I · B2)*
 - **FR-004**: For hver vare MUST listen vise varenavn, ny pris, rabat i procent, antal tilbage, datoen og den anbefalede rabat eller "kræver manuel vurdering" (FR-005). For hvert område MUST listen vise antal varer, den regel, der gælder (dage før datoen, startrabat, loft og evt. "pilot"), og om området er kvitteret i dag, med hold og klokkeslæt. *(US1, US3, US9 · TO-BE-01)*
@@ -341,14 +347,14 @@ Flowet kan gennemføres uden US8 og US10. Ekstra måling (US10) og registrering 
 #### Anbefalet rabat (US2)
 
 - **FR-005**: Særtilfælde, der gælder før de andre rabatregler: Er en vares målte rabat over 50 %, MUST rabatten vises uændret som observation med "kræver manuel vurdering", og systemet MUST NOT vise et rabatforslag for varen. *(US2 · princip III · HC-01 · fund 4)*
-- **FR-006**: For alle andre nedsatte varer på dagens liste og på listen kl. 14 MUST systemet vise en anbefalet rabat og grunden til den, efter varegruppens regel i denne rækkefølge: (1) sælger varen ikke (FR-015): den nuværende rabat plus 15 procentpoint, dog højst regelens loft; (2) ellers, er rabatten under regelens startrabat: startrabatten; (3) ellers: den nuværende rabat. Findes der ingen sammenligningsmåling (FR-015), MUST grunden sige "for få målinger til at se salget". *(US2 · TO-BE-05 · P2)*
+- **FR-006**: For alle andre nedsatte varer på dagens liste og på listen kl. 14 MUST systemet vise en anbefalet rabat og grunden til den, efter varegruppens regel i denne rækkefølge: (1) sælger varen ikke (FR-015): den nuværende rabat plus 15 procentpoint, dog højst regelens loft; (2) ellers, er rabatten under regelens startrabat: startrabatten; (3) ellers: den nuværende rabat. Anbefalingen MUST aldrig være lavere end den nuværende rabat. Er den nuværende rabat over regelens loft, anbefales den nuværende rabat med grunden "over regelens loft". Findes der ingen sammenligningsmåling (FR-015), MUST grunden sige "for få målinger til at se salget". *(US2 · TO-BE-05 · P2)*
 - **FR-007**: Systemet MUST aldrig foreslå en rabat over 50 % (HC-01). *(US2 · interview 3.3)*
 - **FR-008**: Anbefalingen MUST kun afhænge af varegruppens regel, varens rabat og varens antal ved de to målinger, der sammenlignes. Samme situation MUST give samme anbefaling, uanset hvem der ser den, og i hvilken butik. *(US2 · P2)*
 - **FR-009**: Systemet MUST NOT sætte, ændre eller sende en pris til Nettos systemer (HC-04). Den anbefalede rabat er et forslag. Medarbejderen godkender altid prisen selv eller vælger en anden rabat (højst 50 %) og sætter den i Nettos eget system. Ved genvurderingen kl. 14 er det souschefen, der godkender. *(US2, US4 · princip II · B2)*
 
 #### Kvittering (US3, US7)
 
-- **FR-010**: En medarbejder, der kvitterer som morgenhold eller aftenhold, og en souschef MUST kunne kvittere for et område i egen butik, også når området ingen varer har på dagens liste (HC-06, HC-07). *(US3 · TO-BE-09)*
+- **FR-010**: En medarbejder, der kvitterer som morgenhold eller aftenhold, og en souschef MUST kunne kvittere for et af butikkens områder (FR-001) i egen butik, også når området ingen varer har på dagens liste (HC-06, HC-07). En kvittering for et område, der ikke er et af butikkens områder, MUST afvises. *(US3 · TO-BE-09)*
 - **FR-011**: Et område MUST højst kunne kvitteres én gang pr. butik pr. dag, også når to kvitterer på samme tid (HC-02). Et nyt forsøg MUST afvises med en besked om, hvornår og af hvilket hold området allerede er kvitteret. *(US3)*
 - **FR-012**: En kvittering MUST indeholde område, dato, klokkeslæt og hold eller rolle som en fast værdi (morgenhold, aftenhold, souschef eller butikschef). Kvitteringer og genvurderinger MAY have én bemærkning valgt blandt de faste værdier udsolgt, flyttet, beskadiget og andet. Der MUST NOT være fri tekst, så der aldrig kan stå navne (HC-10). *(US3, US4 · B4)*
 - **FR-013**: En kvittering MUST kunne ses af alle, også næste vagt, så snart den er gemt. Den, der må kvittere, MUST kunne rette eller fortryde en kvittering i egen butik. *(US3)*
@@ -412,7 +418,7 @@ Flowet kan gennemføres uden US8 og US10. Ekstra måling (US10) og registrering 
 - **Nedsættelse (gul etiket)**: Én nedsat vare i én butik med normalpris, ny pris, rabat, antal tilbage og tilbuddets start og slut. Samme vare kan have flere gule etiketter på én gang.
 - **Måling**: Et øjebliksbillede af alle nedsættelser i postnummerets butikker på ét tidspunkt. Hver måling gemmes uændret (princip VIII).
 - **Kald til datakilden**: Hvert forsøg på at hente en måling, planlagt eller bestilt, med tidspunkt og om det lykkedes. Ventetiden for en ny bestilling regnes fra det seneste kald.
-- **Område**: En varegruppe på dagens liste. Det er det, en kvittering gælder for.
+- **Område**: Øverste niveau af en varegruppe, som butikken har haft nedsatte varer i inden for de seneste 7 dage, eller "Uden kategori". Det er det, en kvittering gælder for.
 - **Rabatregel**: Gælder én varegruppe i alle butikker: dage før datoen, startrabat, loft, om den er slået til og om den er en pilot. Standardreglen findes altid og er altid slået til.
 - **Dagens liste, anbefaling, "sælger ikke" og skønnet salg**: Beregnes af radaren ud fra målingerne og reglerne og følger altid de nyeste målinger.
 - **Kvittering**: Et område, der er tjekket i en butik på en dag, med hold eller rolle, klokkeslæt og en eventuel fast bemærkning.
@@ -467,7 +473,7 @@ Kortere datotjek, ens priser og mindre spild er **forventede effekter**. De er i
 - **Dækning i MVP:** Dagens liste dækker kun varer med gul etiket. Varer uden gul etiket og kassationen håndteres manuelt som i dag (beslutning 2026-11-29). Nettos egne datoer kræver skriftlig tilladelse (B2).
 - **Målinger:** Der måles hver hele time kl. 7–22 (16 målinger om dagen) for de tre Netto-butikker i postnummer 2450. Kaldgrænserne (HC-08) står i planen.
 - **Varens dato:** For en nedsat vare bruges tilbuddets slutning som varens dato (antagelse).
-- **Områder:** Et område er en varegruppe fra datakilden (antagelse). Butikkens fysiske områder, fx reoler, kendes ikke.
+- **Områder:** Et område er det øverste niveau af en varegruppe fra datakilden, og grænsen på 7 dage er en antagelse (beslutning 2026-11-29). Butikkens fysiske områder, fx reoler, kendes ikke.
 - **Salg:** Et fald i antal mellem to målinger regnes som salg, selv om det også kan være kassation eller flytning (antagelse fra TO-BE-analysen).
 - **"Sælger ikke":** Sammenligning med seneste måling mindst 3 timer før (brugerrejsen, souschefens fase C). De 3 timer er en antagelse.
 - **Trin på 15 procentpoint:** Projektets antagelse, ikke fra butikken.
@@ -495,9 +501,10 @@ Prototypen blev bygget før spec'en. Forskellene herunder er kendte nu og skal b
 | D6 | Dagens liste viser sin dækning (kun gul etiket, resten manuelt) | Ingen tekst om dækning | FR-003 |
 | D7 | Kødreglen er en betinget pilot, som souschefen slår til, og er markeret "pilot" | Kødreglen med 2 dage er slået til fra start og ikke markeret | FR-025 |
 | D8 | Varer uden varegruppe står under "Uden kategori" | Står under "Ukendt" | FR-001 |
-| D9 | Et område er en varegruppe fra dagens liste | En kvittering kan gælde en vilkårlig tekst som område | FR-010, FR-012 |
+| D9 | Der kan kun kvitteres for butikkens områder: de øverste varegrupper med nedsatte varer i de seneste 7 dage og "Uden kategori" | En kvittering kan gælde en vilkårlig tekst som område | FR-001, FR-010 |
 | D10 | Standardreglen kan hverken slettes eller slås fra, og det håndhæves to steder | Afvises kun ét sted (HC-03 står som hul) | FR-024 · HC-03 |
 | D11 | Loginspærringen holder efter en genstart i drift | Spærringen nulstilles ved genstart (HC-09 står som hul) | NFR-006 · HC-09 |
+| D12 | Anbefalingen er aldrig lavere end den nuværende rabat. Over regelens loft anbefales den nuværende rabat ("over regelens loft") | Anbefaler loftet, når varen ikke sælger, også når det er lavere end den nuværende rabat | FR-006 |
 
 **Skal efterprøves** (ikke tjekket mod prototypen endnu): opfølgningen på kvitteringer (FR-014), antal genvurderinger pr. status i overblikket (FR-020), rabatniveauernes grænser (FR-027), beskeden ved loginspærring og brug på en telefonskærm (NFR-008).
 

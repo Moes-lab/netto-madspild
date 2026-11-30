@@ -1,6 +1,6 @@
 # Beslutningslog
 
-> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-11-27 · [Til oversigten](../README.md)
+> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-11-29 · [Til oversigten](../README.md)
 
 > [!NOTE]
 > **Kort fortalt**
@@ -29,3 +29,13 @@
 | B12 | 27/11 | **Tableau** er dashboardværktøjet. Først via CSV, senere direkte på databasen | Tableau er et krav i Forretningsdesign og analytics | `scripts/lav_csv.py` laver `export/maalinger.csv` |
 | B13 | 27/11 | Al dokumentation samles som **Markdown i `docs/`** | Versionsstyret sammen med koden og kan læses på GitHub | Obsidian-noterne er studienoter. `docs/` er projektets kilde |
 | B14 | 28/11 | **Login med to roller** (medarbejder og souschef) og eget token. GET er åben, ændringer kræver login | TO-BE har to slags brugere, og en souschef må kun ændre i sin egen butik | Adgangskoder kun som scrypt-hash. Ingen personnavne. Ikke Nettos eget login (B2) |
+| B15 | 29/11 | **HC-rettelser laves i API v1** uden `/api/v2`: anbefaling over 50 % (HC-01), område som fri tekst (HC-02), ventetid fra seneste kald (HC-08) og fri tekst i kommentarer (HC-10) | En HC-regel må aldrig brydes, heller ikke i en udfasningsperiode. Kontrakten har ingen klienter uden for repoet. Versionsreglen i princip V er et casekrav (C), og eksamensopgaven stiller intet krav om versionering | Kontrakten går fra 1.0.0 til 1.1.0 med ændringslog. Alle andre ændringer er nye valgfrie felter og adresser. Senere breaking changes følger princip V (`/api/v2` og mindst 14 dages udfasning) |
+| B16 | 29/11 | **Kaldlog i databasen** (`api_kald`), som collectoren skriver før og efter hvert kald (ADR-03) | HC-08 skal regnes fra seneste kald, også et fejlet, og NFR-002 skal kunne tælles | En tabel mere. Kan collectoren ikke skrive i loggen, kalder den ikke Salling i den kørsel |
+| B17 | 29/11 | **Loginspærringen gemmes i databasen** (`login_forsoeg`) med brugernavnet som HMAC (ADR-04) | HC-09 skal holde efter en genstart. En spærring i hukommelsen forsvinder ved genstart | Én skrivning pr. forkert forsøg. Ingen ny service (ikke Redis) |
+| B18 | 29/11 | **Skærmene læser på serveren og skriver gennem REST-API'et** (ADR-05). Ingen Server Actions | Validering og adgang ligger ét sted, og kontrakttestene dækker alle ændringer | Klient-komponenterne kalder `/api/...` med `fetch` |
+| B19 | 29/11 | **Testdata i en fixtur-database** (`netto_fixtur`) i samme PostgreSQL-server med en webserver på port 3002 | Observerede data må ikke ændres (HC-05), men acceptkriterierne kræver kendte tal. Ingen mocks (VI) | Fixtur-databasen slettes og laves igen ved hver kørsel. Ingen ny service i Compose |
+| B20 | 29/11 | **Collectoren er en separat service** (ADR-01). Webserveren kalder aldrig Salling. Bestillinger går gennem tabellen `indsamling` | API-nøglen ligger kun ét sted, og indsamlingen kører uafhængigt af webserveren | En bestilling starter inden for ca. 20 sekunder. Dokumenterer et valg fra prototypen |
+| B21 | 29/11 | **Radarens beregninger regnes ved hver forespørgsel** (ADR-02) og gemmes ikke | Nyeste måling og regel bruges altid. Intet skal holdes i takt | Det, radaren anbefalede tidligere, gemmes ikke. Revurderes efter udløserne i princip VII. Dokumenterer et valg fra prototypen |
+
+> [!IMPORTANT]
+> B15–B21 blev foreslået 29/11 under planlægningen af Madspilds-radaren og afventer projektgruppens godkendelse (åbent punkt O4 i [plan.md](../../specs/001-madspilds-radar/plan.md#åbne-punkter)). ADR'erne, som rækkerne henviser til, står samme sted. Fjern denne note, når rækkerne er godkendt.

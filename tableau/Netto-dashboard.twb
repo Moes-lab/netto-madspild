@@ -1,0 +1,126 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- Madspilds-radaren: dashboard med live forbindelse til PostgreSQL (view tableau_dashboard, uden testkørsler).
+     Åbn filen, skriv adgangskoden fra postgres-drizzle/.env. Ingen adgangskode i filen. Tryk F5 for nye data. -->
+<workbook original-version='18.1' source-build='2026.2.0 (20262.26.0912.1023)' source-platform='win' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
+  <preferences />
+  <datasources>
+    <datasource caption='Netto målinger' inline='true' name='federated.netto' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='localhost' name='postgres.netto'>
+            <connection authentication='username-password' class='postgres' dbname='netto' port='5434' server='localhost' sslmode='' username='netto' />
+          </named-connection>
+        </named-connections>
+        <relation connection='postgres.netto' name='tableau_dashboard' table='[public].[tableau_dashboard]' type='table' />
+      </connection>
+      <column caption='Målt' datatype='datetime' name='[maalt]' role='dimension' type='ordinal' /><column datatype='date' name='[dato]' role='dimension' type='ordinal' /><column datatype='integer' name='[time]' role='dimension' type='ordinal' /><column caption='Butik' datatype='string' name='[butik]' role='dimension' type='nominal' /><column caption='Kategori' datatype='string' name='[kategori]' role='dimension' type='nominal' /><column datatype='string' name='[underkategori]' role='dimension' type='nominal' /><column datatype='string' name='[vare]' role='dimension' type='nominal' /><column datatype='string' name='[product_ean]' role='dimension' type='nominal' /><column datatype='string' name='[offer_ean]' role='dimension' type='nominal' /><column caption='Rabatniveau' datatype='string' name='[rabat_niveau]' role='dimension' type='nominal' /><column caption='Kød eller andre' datatype='string' name='[koed_gruppe]' role='dimension' type='nominal' /><column datatype='string' name='[enhed]' role='dimension' type='nominal' /><column datatype='real' name='[pris_foer]' role='measure' type='quantitative' /><column datatype='real' name='[pris_efter]' role='measure' type='quantitative' /><column datatype='real' name='[rabat_kr]' role='measure' type='quantitative' /><column caption='Rabat %' datatype='real' name='[rabat_pct]' role='measure' type='quantitative' /><column datatype='real' name='[antal]' role='measure' type='quantitative' /><column caption='Antal nedsatte varer' datatype='integer' name='[antal_varer]' role='measure' type='quantitative' />
+    </datasource>
+  </datasources>
+  <worksheets>
+  <worksheet name='Nedsatte varer over tid'>
+    <table>
+      <view>
+        <datasources><datasource caption='Netto målinger' name='federated.netto' /></datasources>
+        <datasource-dependencies datasource='federated.netto'><column caption='Målt' datatype='datetime' name='[maalt]' role='dimension' type='ordinal' /><column caption='Antal nedsatte varer' datatype='integer' name='[antal_varer]' role='measure' type='quantitative' /><column caption='Butik' datatype='string' name='[butik]' role='dimension' type='nominal' /><column-instance column='[maalt]' derivation='None' name='[none:maalt:qk]' pivot='key' type='quantitative' /><column-instance column='[antal_varer]' derivation='Sum' name='[sum:antal_varer:qk]' pivot='key' type='quantitative' /><column-instance column='[butik]' derivation='None' name='[none:butik:nk]' pivot='key' type='nominal' /></datasource-dependencies>
+        
+        <aggregation value='true' />
+      </view>
+      <style />
+      <panes>
+        <pane selection-relaxation-option='selection-relaxation-allow'>
+          <view><breakdown value='auto' /></view>
+          <mark class='Line' />
+          <encodings><color column='[federated.netto].[none:butik:nk]' /></encodings>
+          <style />
+        </pane>
+      </panes>
+      <rows>[federated.netto].[sum:antal_varer:qk]</rows>
+      <cols>[federated.netto].[none:maalt:qk]</cols>
+    </table>
+  </worksheet>
+  <worksheet name='Kategorier'>
+    <table>
+      <view>
+        <datasources><datasource caption='Netto målinger' name='federated.netto' /></datasources>
+        <datasource-dependencies datasource='federated.netto'><column caption='Kategori' datatype='string' name='[kategori]' role='dimension' type='nominal' /><column caption='Antal nedsatte varer' datatype='integer' name='[antal_varer]' role='measure' type='quantitative' /><column caption='Rabat %' datatype='real' name='[rabat_pct]' role='measure' type='quantitative' /><column-instance column='[kategori]' derivation='None' name='[none:kategori:nk]' pivot='key' type='nominal' /><column-instance column='[antal_varer]' derivation='Sum' name='[sum:antal_varer:qk]' pivot='key' type='quantitative' /><column-instance column='[rabat_pct]' derivation='Avg' name='[avg:rabat_pct:qk]' pivot='key' type='quantitative' /></datasource-dependencies>
+        <sort class='computed' column='[federated.netto].[none:kategori:nk]' direction='DESC' using='[federated.netto].[sum:antal_varer:qk]' />
+        <aggregation value='true' />
+      </view>
+      <style />
+      <panes>
+        <pane selection-relaxation-option='selection-relaxation-allow'>
+          <view><breakdown value='auto' /></view>
+          <mark class='Bar' />
+          <encodings><color column='[federated.netto].[avg:rabat_pct:qk]' /><text column='[federated.netto].[sum:antal_varer:qk]' /></encodings>
+          <style><style-rule element='mark'><format attr='mark-labels-show' value='true' /></style-rule></style>
+        </pane>
+      </panes>
+      <rows>[federated.netto].[none:kategori:nk]</rows>
+      <cols>[federated.netto].[sum:antal_varer:qk]</cols>
+    </table>
+  </worksheet>
+  <worksheet name='Rabatniveau pr. kategori'>
+    <table>
+      <view>
+        <datasources><datasource caption='Netto målinger' name='federated.netto' /></datasources>
+        <datasource-dependencies datasource='federated.netto'><column caption='Kategori' datatype='string' name='[kategori]' role='dimension' type='nominal' /><column caption='Antal nedsatte varer' datatype='integer' name='[antal_varer]' role='measure' type='quantitative' /><column caption='Rabatniveau' datatype='string' name='[rabat_niveau]' role='dimension' type='nominal' /><column-instance column='[kategori]' derivation='None' name='[none:kategori:nk]' pivot='key' type='nominal' /><column-instance column='[antal_varer]' derivation='Sum' name='[sum:antal_varer:qk]' pivot='key' type='quantitative' /><column-instance column='[rabat_niveau]' derivation='None' name='[none:rabat_niveau:nk]' pivot='key' type='nominal' /></datasource-dependencies>
+        <sort class='computed' column='[federated.netto].[none:kategori:nk]' direction='DESC' using='[federated.netto].[sum:antal_varer:qk]' />
+        <aggregation value='true' />
+      </view>
+      <style />
+      <panes>
+        <pane selection-relaxation-option='selection-relaxation-allow'>
+          <view><breakdown value='auto' /></view>
+          <mark class='Bar' />
+          <encodings><color column='[federated.netto].[none:rabat_niveau:nk]' /></encodings>
+          <style />
+        </pane>
+      </panes>
+      <rows>[federated.netto].[sum:antal_varer:qk]</rows>
+      <cols>[federated.netto].[none:kategori:nk]</cols>
+    </table>
+  </worksheet>
+  <worksheet name='Kød mod andre varer'>
+    <table>
+      <view>
+        <datasources><datasource caption='Netto målinger' name='federated.netto' /></datasources>
+        <datasource-dependencies datasource='federated.netto'><column caption='Kød eller andre' datatype='string' name='[koed_gruppe]' role='dimension' type='nominal' /><column caption='Rabat %' datatype='real' name='[rabat_pct]' role='measure' type='quantitative' /><column-instance column='[koed_gruppe]' derivation='None' name='[none:koed_gruppe:nk]' pivot='key' type='nominal' /><column-instance column='[rabat_pct]' derivation='Avg' name='[avg:rabat_pct:qk]' pivot='key' type='quantitative' /></datasource-dependencies>
+        
+        <aggregation value='true' />
+      </view>
+      <style />
+      <panes>
+        <pane selection-relaxation-option='selection-relaxation-allow'>
+          <view><breakdown value='auto' /></view>
+          <mark class='Bar' />
+          <encodings><text column='[federated.netto].[avg:rabat_pct:qk]' /></encodings>
+          <style><style-rule element='mark'><format attr='mark-labels-show' value='true' /></style-rule></style>
+        </pane>
+      </panes>
+      <rows>[federated.netto].[avg:rabat_pct:qk]</rows>
+      <cols>[federated.netto].[none:koed_gruppe:nk]</cols>
+    </table>
+  </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name='Madspilds-radaren'>
+      <style />
+      <size maxheight='900' maxwidth='1400' minheight='900' minwidth='1400' />
+      <zones>
+        <zone h='100000' id='1' type-v2='layout-basic' w='100000' x='0' y='0'>
+          <zone h='9000' id='2' type-v2='text' w='100000' x='0' y='0'>
+            <formatted-text><run bold='true' fontsize='18'>Madspilds-radaren: nedsatte varer i tre Netto-butikker (2450)</run><run>Æ&#10;</run><run fontsize='10'>Live fra PostgreSQL. Opdateres hver time 7–22. Tryk F5 for de nyeste data. Testkørsler er fjernet.</run></formatted-text>
+          </zone>
+          <zone h='45500' id='3' name='Nedsatte varer over tid' w='50000' x='0' y='9000' /><zone h='45500' id='4' name='Kategorier' w='50000' x='50000' y='9000' /><zone h='45500' id='5' name='Rabatniveau pr. kategori' w='50000' x='0' y='54500' /><zone h='45500' id='6' name='Kød mod andre varer' w='50000' x='50000' y='54500' />
+        </zone>
+      </zones>
+    </dashboard>
+  </dashboards>
+  <windows source-height='30'>
+    <window class='worksheet' name='Nedsatte varer over tid'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards><simple-id uuid='{B1FC8FFE-DC77-44B8-B838-29C8CDE4B09C}' /></window>
+    <window class='worksheet' name='Kategorier'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards><simple-id uuid='{BFCE60A4-BB99-4414-9E70-265E3515697A}' /></window>
+    <window class='worksheet' name='Rabatniveau pr. kategori'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards><simple-id uuid='{AB58B84A-C73B-48FD-895D-5B8DDF0B34F1}' /></window>
+    <window class='worksheet' name='Kød mod andre varer'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards><simple-id uuid='{4A43E48A-6166-4768-8FF9-F8D59853E801}' /></window>
+    
+  </windows>
+</workbook>
