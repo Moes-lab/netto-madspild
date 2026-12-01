@@ -15,6 +15,13 @@ hent.log
 # Logfilen fra opdater.sh (hent + database).
 opdater.log
 
+# Collectorens logfiler (hent.log og opdater.log) i mappen logs/ (G19).
+/logs/
+
+# Backup af databasen før skemaændringer (pg_dump). Indeholder alle data og hashes.
+# Hvorfor: en backup må aldrig komme i Git (VIII, IV).
+/backup/
+
 # CSV-filen laves af scripts/lav_csv.py ud fra data/.
 # Hvorfor: den er afledt data og kan altid laves igen.
 export/

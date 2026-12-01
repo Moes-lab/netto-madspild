@@ -1,10 +1,10 @@
 # Datamodel
 
-> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-11-27 · [Til oversigten](../README.md)
+> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-12-01 · [Til oversigten](../README.md)
 
 > [!NOTE]
 > **Kort fortalt**
-> Data gemmes i tre tabeller: `store` (butikker), `product` (varer) og `measurement` (én række pr. nedsat vare pr. måling). Samme model findes i MySQL ([`docs/sql/schema.sql`](../sql/schema.sql)) og i PostgreSQL med Drizzle ([`postgres-drizzle/src/db/schema.ts`](../../postgres-drizzle/src/db/schema.ts)). PostgreSQL er den, der bruges nu, og den har alle målingerne.
+> Målingerne gemmes i tre tabeller: `store` (butikker), `product` (varer) og `measurement` (én række pr. nedsat vare pr. måling). Butikkens egne data (kvitteringer, genvurderinger, regler, brugere og bestillinger) og driftsdata ligger i otte tabeller mere, se længere nede. Samme model findes i MySQL ([`docs/sql/schema.sql`](../sql/schema.sql)) og i PostgreSQL med Drizzle ([`postgres-drizzle/src/db/schema.ts`](../../postgres-drizzle/src/db/schema.ts)). PostgreSQL er den, der bruges nu, og den har alle målingerne.
 
 | Begreb | Forklaring |
 |---|---|
@@ -99,26 +99,37 @@ erDiagram
 
 ---
 
-### API'ets egne tabeller (TO-BE, 28/11)
+### Butikkens egne tabeller og driftstabeller (feature 001, 01/12)
 
-Tre tabeller til de data, API'et selv ejer. De laves af `postgres-drizzle/sql/api_tabeller.sql` og står også i `schema.ts`.
+De laves af SQL-filerne i `postgres-drizzle/sql/` (`api_tabeller.sql` og `aendringer_001.sql`), som collectoren kører ved start. Den fulde beskrivelse med alle regler står i [data-model.md](../../specs/001-madspilds-radar/data-model.md).
 
-| Tabel | Én række er | Vigtige regler |
-|---|---|---|
-| `kvittering` | Et område, morgenholdet har kvitteret som tjekket (TO-BE-09) | FK til `store`. UNIQUE (butik, område, dato). `rolle` kun morgenhold/aftenhold/souschef/butikschef |
-| `genvurdering` | En nedsat vare på souschefens liste kl. 14 (TO-BE-10 og 11) | FK til `store`. UNIQUE (butik, gul etiket, dato). `status` afventer/sat_ned/solgt/kasseret. `ny_rabat` højst 50 |
-| `indsamling` | En anmodning om en måling nu | `status` afventer/koerer/faerdig/fejl. Collectoren tager dem |
+| Tabel | Slags | Én række er | Vigtige regler |
+|---|---|---|---|
+| `kvittering` | Registreret | Et område, et hold har kvitteret som tjekket (TO-BE-09) | FK til `store`. UNIQUE (butik, område, dato). `omraade` skal være et af butikkens områder (trigger). `rolle` kun morgenhold, aftenhold, souschef eller butikschef. `bemaerkning` kun udsolgt, flyttet, beskadiget eller andet. `oprettet_af` → `bruger` (vises ikke) |
+| `genvurdering` | Registreret | En nedsat vare på souschefens liste kl. 14 (TO-BE-10 og 11) | FK til `store`. UNIQUE (butik, gul etiket, dato). `status` afventer, sat_ned, solgt eller kasseret. `ny_rabat` over 0 og højst 50. `bemaerkning` som på kvittering |
+| `rabatregel` | Registreret | Reglen for én varegruppe eller Standard | `dage_foer` 1–7. `start_rabat` og `maks_rabat` over 0 og højst 50, start højst lig loftet. `pilot` vises ved reglen. Standard er altid aktiv, aldrig pilot og kan ikke slettes eller omdøbes (trigger) |
+| `bruger` | Registreret | En medarbejder eller souschef i én butik | `brugernavn` kun `medarbejder-N` eller `souschef-N`, og første del skal være rollen (HC-10). Adgangskoden som scrypt-hash. `aktiv = false` giver 401 med det samme |
+| `indsamling` | Registreret | Souschefens bestilling af en måling nu | `status` afventer, koerer, faerdig eller fejl. Collectoren udfører den |
+| `api_kald` | Observeret | Ét kald til Salling, planlagt eller bestilt | `art` planlagt eller manuel (manuel har altid `indsamling_id`). `resultat` koerer, ok eller fejl. `ok` kræver status 200, fil og måletidspunkt |
+| `login_forsoeg` | Driftsdata | Forkerte login for ét brugernavn i et vindue på 15 minutter | `noegle` er en HMAC af brugernavnet, aldrig navnet selv. Genskabes ikke ved gendannelse |
+| `skemaaendring` | Driftsdata | En skemaændring, der er kørt | Fx `aendringer_001`. Collectoren kører hver ændring én gang |
 
 ```mermaid
 erDiagram
     STORE ||--o{ KVITTERING : "får"
     STORE ||--o{ GENVURDERING : "får"
+    STORE ||--o{ BRUGER : "har"
+    BRUGER |o--o{ KVITTERING : "oprettede"
+    BRUGER |o--o{ GENVURDERING : "oprettede"
+    INDSAMLING |o--o| API_KALD : "udløser"
     KVITTERING {
         int id PK
         char36 store_id FK
         varchar omraade
         date dato
         varchar rolle
+        varchar bemaerkning
+        int oprettet_af FK
     }
     GENVURDERING {
         int id PK
@@ -127,13 +138,40 @@ erDiagram
         date dato
         varchar status
         decimal ny_rabat
+        varchar bemaerkning
+        int oprettet_af FK
+    }
+    RABATREGEL {
+        varchar kategori PK
+        int dage_foer
+        decimal start_rabat
+        decimal maks_rabat
+        boolean aktiv
+        boolean pilot
+    }
+    BRUGER {
+        int id PK
+        varchar brugernavn UK
+        varchar rolle
+        char36 store_id FK
+        boolean aktiv
     }
     INDSAMLING {
         int id PK
         varchar status
         timestamptz anmodet
     }
+    API_KALD {
+        int id PK
+        varchar art
+        int indsamling_id FK
+        timestamptz startet
+        varchar resultat
+        varchar fil
+    }
 ```
+
+Views oven på tabellerne: `tableau_maalinger` og `tableau_dashboard` (dansk tid, kategori, uden testkørsler) og `radar_omraader` (butikkens områder de seneste 7 dage).
 
 ## Hvorfor modellen ser sådan ud
 
@@ -156,9 +194,9 @@ Se også [beslutning B10](../projekt/beslutninger.md).
 | Container | `netto-db` | `netto-postgres` |
 | Port på computeren | 3307 | 5434 |
 | Volume (hvor data gemmes) | `netto-data` | `postgres-drizzle_netto-pgdata` |
-| Skemaet laves med | SQL-filen `docs/sql/schema.sql` | `npm run db:push` (Drizzle læser `schema.ts`) |
-| Data | Skemaet er oprettet 17/11 | Alle målinger indlæst med `npm run seed` (1.032 rækker, 27/11) |
-| Startes med | `docker start netto-db` | `docker compose up -d` i `postgres-drizzle/` |
+| Skemaet laves med | SQL-filen `docs/sql/schema.sql` | Collectoren kører SQL-filerne i `postgres-drizzle/sql/` ved start. **Ikke** `npm run db:push` (G14) |
+| Data | Skemaet er oprettet 17/11 | Alle målinger indlæst med `seed` (5.375 rækker, 01/12) |
+| Startes med | `docker start netto-db` | `docker compose up -d` i projektets rod |
 
 > [!CAUTION]
 > Data ligger i Docker-volumes. Kør aldrig `docker volume prune`, `docker system prune --volumes` eller `docker compose down -v`. Så slettes databaserne.

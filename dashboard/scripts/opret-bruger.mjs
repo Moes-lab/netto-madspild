@@ -3,10 +3,17 @@
 //   PowerShell: $env:NY_ADGANGSKODE = "..."; node scripts/opret-bruger.mjs souschef-1 souschef <butikId> | docker exec -i netto-postgres psql -U netto -d netto
 import { randomBytes, scrypt } from "node:crypto";
 
+// Brugernavnet er rolle og nummer, aldrig et personnavn (HC-10, NFR-007). Samme regel som databasens CHECK
+// bruger_brugernavn_check, så fejlen kommer her, før der skrives SQL (G11).
+const BRUGERNAVN = /^(medarbejder|souschef)-[0-9]{1,4}$/;
 const [navn, rolle, butikId] = process.argv.slice(2);
 const pw = process.env.NY_ADGANGSKODE;
-if (!/^[a-z0-9-]{3,40}$/.test(navn ?? "") || !["medarbejder", "souschef"].includes(rolle) || !/^[0-9a-f-]{36}$/i.test(butikId ?? "")) {
-  console.error("Brug: node scripts/opret-bruger.mjs <brugernavn a-z0-9-> <medarbejder|souschef> <butikId>");
+if (!["medarbejder", "souschef"].includes(rolle) || !/^[0-9a-f-]{36}$/i.test(butikId ?? "")) {
+  console.error("Brug: node scripts/opret-bruger.mjs <rolle-nummer> <medarbejder|souschef> <butikId>");
+  process.exit(1);
+}
+if (!BRUGERNAVN.test(navn ?? "") || navn.split("-")[0] !== rolle) {
+  console.error(`Ugyldigt brugernavn. Brug rollen og et nummer på 1-4 cifre, fx ${rolle}-12. Personnavne er ikke tilladt (HC-10)`);
   process.exit(1);
 }
 if (!pw || pw.length < 12) {

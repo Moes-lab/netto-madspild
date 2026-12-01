@@ -202,6 +202,22 @@ classDiagram
 ## 5.6 Dataarkitektur og sikkerhed *(skridt 13c)*
 > Sandhedskilde · datakvalitet · trusler og modtræk · persondata/GDPR.
 
+**Sikkerhedstjek 01/12 (T108).** Ingen `.env`-filer i Git (`git ls-files` viser kun `postgres-drizzle/.env.example`). `COOKIE_SECURE=0` lokalt og `1` i drift. Sessionen gælder 8 timer. Loginspærringen holder efter en genstart (HC-09, testet). Tableau forbinder nu som `dashboard_laeser` uden gemt adgangskode (B25). Detaljer i [Drift](../teknik/drift.md).
+
+Kendte huller som risici:
+
+| Risiko | Sandsynlighed og konsekvens | Modtræk |
+|---|---|---|
+| Lokalt kører alt over HTTP, så cookien kan læses, hvis porten åbnes | Lav lokalt, høj i drift | Port kun på `127.0.0.1`. I drift HTTPS i load balanceren foran `web`, og cookien får `Secure` (R15, testet) |
+| Et kopieret token gælder til det udløber (højst 8 timer), selv efter log ud | Lav. Kræver adgang til en telefon eller netværket | Sæt brugeren til `aktiv = false`, som virker med det samme (K15, testet). Senere: liste over spærrede tokens |
+| Standardadgangskoder til databasebrugerne og `SESSION_SECRET` bruges i drift | Middel. Giver adgang til alt | Tjekliste før drift: skift alle adgangskoder, `SESSION_SECRET` på mindst 32 tilfældige tegn |
+| Testbrugere (fra 9001) er aktive i drift | Middel | Sæt `aktiv = false`, når der ikke testes |
+| Backup og rådata ligger på samme computer | Middel. Mister man computeren, mister man begge | Ugentlig kopi af `data/` og backup til ekstern disk ([Drift](../teknik/drift.md)) |
+| Ingen automatisk tjek af svarene mod OpenAPI-skemaet | Lav. Testene tjekker statuskoder og vigtige felter | Kontrakttest i en senere feature |
+| Salget er et skøn (et fald i antal kan også være kassation) | Middel. Anbefalingerne kan være forkerte | Vises som "Skøn". Valideres med butikkens egen optælling (SC-007) |
+
+Persondata: ingen navne nogen steder (HC-10). Brugernavne er rolle og nummer, adgangskoder kun som scrypt-hash, og loginspærringen gemmer en HMAC af brugernavnet.
+
 ---
 
 # 6. Infrastruktur *(skridt 11)*
@@ -214,6 +230,22 @@ classDiagram
 ## 7.1 Spec-drevet udvikling *(skridt 12)*
 > Hvordan blev hvert Spec Kit-trin brugt? Hvad ændrede I efter clarify og converge? Hvordan kontrollerede I AI'ens kode?
 
+**Metode: brugen af AI (T110).** Feature 001 er lavet med Spec Kit og to AI-agenter fra to firmaer: Claude (Opus 5.5) og Codex (GPT-6.2 Sol). Én agent skriver hvert dokument, og den anden gennemgår det med samme faste tjek-prompt (reviewer, ændrer ingen filer, svarer med strid mod docs, mangler, vage regler, teknik i spec'en og andet uklart). Prompterne står i [Spec Kit-guiden](spec-kit-guide.md).
+
+| Trin | Prompt (formål) | Skrevet af · gennemgået af | Resultat |
+|---|---|---|---|
+| constitution | Principper og HC-regler for projektet ud fra docs og eksamensopgaven | Claude · Codex | v1.0.0, derefter v2.0.0 efter review |
+| specify | User stories ud fra TO-BE, brugerrejse og rodårsager. "Skriv ingen teknik i spec'en. Medarbejderen godkender altid prisen, og rabatten må højst være 50 %." | Claude · Codex | Spec 001 med tre `[NEEDS CLARIFICATION]` (kød 2 dage før, rabat over 50 % i data, datoer for varer uden gul etiket). Rettet efter Codex-review runde 1 |
+| clarify | Højst 5 spørgsmål om uklare krav | Claude | Svarene skrevet ind i spec'en |
+| plan | Arkitektur, datamodel, kontrakter og quickstart | Claude · Codex | ADR-01–ADR-05. B15–B21 foreslået af AI'en og godkendt af gruppen (B22) |
+| tasks og analyze | Opgaver pr. user story med test før kode og tjek på tværs af spec, plan og tasks | Codex · Claude | 112 opgaver i 14 faser. Analyze fandt bl.a., at Tableau forbandt som databasens ejer (B25) |
+| implement | Fase for fase, test først, alle tre testpakker efter hver fase | Claude (B23) | Røde test før koden i hver fase. Resultaterne står i [Testplan](../teknik/testplan.md) |
+| converge | Spec, plan og tasks mod koden. Nye fund bliver opgaver | Claude | Se nedenfor |
+
+**Kontrol af AI'ens arbejde.** (1) Test før kode: hver ny regel fik en test, der fejlede, før koden blev skrevet. (2) Testdata i en fixtur med kendte tal, så AI'en ikke kan "bestå" mod tilfældige data (B19). (3) HC-reglerne har hver et bevis i testplanen. (4) Mennesket godkender alle beslutninger, AI'en foreslår (B22), og retter forslag, der strider mod principperne (B24). (5) AI'en må aldrig committe, ændre observerede data eller kalde Salling uden for de faste grænser.
+
+**AI-forslag, der blev ændret eller beholdt:** service- og repository-lag fravalgt (B24), Tableau-brugeren rettet efter analyze (B25), og Claude implementerede i stedet for Codex (B23).
+
 ## 7.2 Testplan og resultater *(skridt 13b)*
 
 | # | Testniveau | Hvad testes | Forventet | Resultat |
@@ -224,6 +256,20 @@ classDiagram
 | T4 | Integration | | | |
 | T5 | Accept (US…) | | | |
 | T6 | Accept (US…) | | | |
+
+**Bevis, accepttest og målt effekt holdes adskilt (IX).** Bevis (test og særkørsler) og accepttest i headless Chrome er gennemført 30/11–01/12 ([Testplan](../teknik/testplan.md)). Målt effekt (SC-001–SC-009) er **ikke målt endnu** pr. 01/12, fordi radaren ikke er taget i brug i en butik:
+
+| Mål | Manglende måling |
+|---|---|
+| SC-001 tid til datotjek | Baseline: 5 hverdage uden radaren, derefter 5 med (samme butik og ugedage) |
+| SC-002 overlevering | 10 hverdage og morgenvagtens sluttid fra butikken |
+| SC-003 første brug | 3 nye testpersoner med tidtagning |
+| SC-004 ens anbefaling | 10 par af ens situationer i accepttesten |
+| SC-005 loftet holder | Delvist: 0 forslag og 0 registreringer over 50 % pr. 01/12. Gennemgås igen før aflevering |
+| SC-006 genvurdering kl. 14 | Tidtagning af en souschef med op til 20 varer |
+| SC-007 udfald | Mindst 2 uger med genvurderinger. Ingen baseline findes |
+| SC-008 kødpiloten | Kun hvis piloten slås til: O3 fra butikken og 2 uger før og 2 uger med |
+| SC-009 feedback | Én fra Netto og 2 medarbejdere, med rolle og dato |
 
 ## 7.3 Ibrugtagning *(skridt 13b)*
 > Hvordan rulles radaren ud til butikkerne?

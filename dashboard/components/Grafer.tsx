@@ -51,13 +51,13 @@ export function Kategorier({ data, valgt }: { data: DashboardData; valgt?: strin
         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" horizontal={false} />
         <XAxis type="number" fontSize={12} allowDecimals={false} />
         <YAxis type="category" dataKey="kategori" width={120} fontSize={12} />
-        <Tooltip formatter={(v) => [String(v), "Nedsatte varer"]} />
-        <Bar dataKey="antal" name="antal" cursor="pointer" onClick={(d) => klik(String((d as { kategori?: unknown }).kategori))}>
+        <Tooltip formatter={(v) => [String(v), "Nedsatte varer (gule etiketter)"]} />
+        <Bar dataKey="etiketter" name="etiketter" cursor="pointer" onClick={(d) => klik(String((d as { kategori?: unknown }).kategori))}>
           {data.kategorier.map((k) => (
             <Cell key={k.kategori} fill={rabatFarve(k.gnsRabat)} fillOpacity={!valgt || valgt === k.kategori ? 1 : 0.3}
               stroke={valgt === k.kategori ? "#111827" : undefined} strokeWidth={valgt === k.kategori ? 2 : 0} />
           ))}
-          <LabelList dataKey="antal" position="right" fontSize={11} />
+          <LabelList dataKey="etiketter" position="right" fontSize={11} />
         </Bar>
       </BarChart>
     </ResponsiveContainer>

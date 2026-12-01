@@ -661,4 +661,4 @@ Versionsreglen i princip V fraviges for fire HC-rettelser. Reglen er et casekrav
 | O1 | Hvem må rette eller fortryde en kvittering, og hvor længe? Clarify-spørgsmål 3 blev ikke besvaret | Planen følger adgangsmatrixen: medarbejder (som hold) og souschef i egen butik, uden tidsgrænse. En strammere regel ændrer matrixen og er en breaking change (V). `oprettet_af` gør en strammere regel mulig senere | Brugeren: `/speckit-clarify` og evt. `/speckit-constitution` |
 | O2 | FR-006 trin 1 kan give en anbefaling under startrabatten (fx 5 % rabat og startrabat 25 % giver 20 %) | Planen følger spec'en, som den står | Spec'en (`/speckit-clarify`) |
 | O3 | Kødpiloten gælder i alle tre butikker, når den slås til, fordi reglerne er fælles | Som spec'en og princip IV | Butikken, før piloten slås til |
-| O4 | B15–B21 er skrevet i beslutningsloggen af AI'en | Planen bygger på dem | Brugeren læser og godkender dem før `/speckit-tasks` (IX) |
+| O4 | B15–B21 er skrevet i beslutningsloggen af AI'en | Planen bygger på dem | **Lukket 30/11:** godkendt af projektgruppen (B22) |

@@ -38,7 +38,11 @@ TMP="data/.hent-$$.tmp"
 #   -w "%{http_code}"  = skriv kun HTTP-statuskoden ud, som gemmes i STATUS
 #   -H "Authorization: Bearer ..." = send API-nøglen i headeren (ikke i URL'en)
 #   ?zip=2450          = kun butikker i postnummer 2450
-STATUS=$(curl -s -o "$TMP" -w "%{http_code}" -H "Authorization: Bearer $SALLING_TOKEN" "https://api.sallinggroup.com/v1/food-waste/?zip=2450")
+#   --connect-timeout 10 og --max-time 60 = giv op efter 10 sekunder uden forbindelse og 60 sekunder i alt
+#   Hvorfor: et kald, der hænger, må ikke stoppe collectoren (G7, R13). Der forsøges aldrig igen (HC-08).
+STATUS=$(curl -s --connect-timeout 10 --max-time 60 -o "$TMP" -w "%{http_code}" -H "Authorization: Bearer $SALLING_TOKEN" "https://api.sallinggroup.com/v1/food-waste/?zip=2450")
+# Intet svar giver "000" fra curl. Det skrives som 0 i kaldloggen.
+[ "$STATUS" = "000" ] && STATUS=0
 
 # Er status 200 (OK), gemmes svaret i dagens mappe med klokkeslæt som navn.
 if [ "$STATUS" = "200" ]; then
@@ -70,9 +74,15 @@ while [ -e "$FIL" ]; do FIL="$MAPPE/$NAVN${SEK}_$n.json"; n=$((n+1)); done
 # Hvorfor -n: ekstra sikkerhed - mv overskriver aldrig en eksisterende fil.
 mv -n "$TMP" "$FIL"
 
-# Tilføj én linje i hent.log med tid, evt. FEJL, status og filnavn.
+# Tilføj én linje i logs/hent.log med tid, evt. FEJL, status og filnavn.
 # Hvorfor >>: tilføjer nederst i loggen i stedet for at overskrive den (>).
-echo "$(date) ${MARK}status=$STATUS fil=$FIL" >> hent.log
+# Hvorfor logs/: mappen monteres i containeren, så loggen ikke skal findes på forhånd (G19).
+mkdir -p logs
+echo "$(date) ${MARK}status=$STATUS fil=$FIL" >> logs/hent.log
 
 # Vis resultatet i terminalen, så brugeren straks kan se, om det lykkedes.
 echo "${MARK}Status: $STATUS · Gemt i $FIL"
+
+# Én linje til collectoren (indsaml.sh), som skriver den i kaldloggen api_kald (R2):
+# HTTP-statussen og filen relativt til data/, fx "RESULTAT 200 2026-11-30/0900.json".
+echo "RESULTAT $STATUS ${FIL#data/}"

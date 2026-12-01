@@ -1,17 +1,17 @@
 // GET    /api/genvurderinger/{id}   Én genvurdering
-// PATCH  /api/genvurderinger/{id}   Ret en del: status, nyRabat og/eller kommentar (TO-BE-11)
-// PUT    /api/genvurderinger/{id}   Erstat status, nyRabat og kommentar på én gang
+// PATCH  /api/genvurderinger/{id}   Ret en del: status, nyRabat og/eller bemaerkning (TO-BE-11)
+// PUT    /api/genvurderinger/{id}   Erstat status, nyRabat og bemaerkning på én gang
 // DELETE /api/genvurderinger/{id}   Fjern varen fra listen
 import { sql } from "@/lib/db";
-import { STATUSSER, fejl, ingenIndhold, koer, laesJson, svar, talId, tekst } from "@/lib/api";
+import { STATUSSER, afvisKommentar, bemaerkning, fejl, ingenIndhold, koer, laesJson, svar, talId } from "@/lib/api";
 import { GENVURDERING_SELECT } from "@/lib/felter";
 import { kraevEgen } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
-type Aendring = { status?: string; ny_rabat?: number | null; kommentar?: string | null };
+type Aendring = { status?: string; ny_rabat?: number | null; bemaerkning?: string | null };
 
-// Tjekker felterne. kraevAlle = true ved PUT (alle tre felter skal være med).
+// Tjekker felterne. kraevAlle = true ved PUT (status, nyRabat og bemaerkning skal være med).
 function tjek(d: Record<string, unknown>, kraevAlle: boolean): { aendring: Aendring } | { felter: Record<string, string> } {
   const felter: Record<string, string> = {};
   const a: Aendring = {};
@@ -24,12 +24,12 @@ function tjek(d: Record<string, unknown>, kraevAlle: boolean): { aendring: Aendr
     else if (typeof d.nyRabat === "number" && d.nyRabat > 0 && d.nyRabat <= 50) a.ny_rabat = d.nyRabat;
     else felter.nyRabat = "tal over 0 og højst 50 (reglen om højst 50 % rabat), eller null";
   } else if (kraevAlle) felter.nyRabat = "påkrævet ved PUT (tal eller null)";
-  if ("kommentar" in d) {
-    if (d.kommentar === null) a.kommentar = null;
-    else if (tekst(d.kommentar, 300)) a.kommentar = tekst(d.kommentar, 300);
-    else felter.kommentar = "1-300 tegn eller null";
-  } else if (kraevAlle) felter.kommentar = "påkrævet ved PUT (tekst eller null)";
-  if (!kraevAlle && Object.keys(a).length === 0 && Object.keys(felter).length === 0) felter.body = "send mindst ét af felterne status, nyRabat, kommentar";
+  // Faste bemærkninger i stedet for fri tekst (K04, HC-10). kommentar: null ignoreres.
+  const bem = bemaerkning(d, felter);
+  if (bem !== undefined) a.bemaerkning = bem;
+  else if (!("bemaerkning" in d) && kraevAlle) felter.bemaerkning = "påkrævet ved PUT (en fast værdi eller null)";
+  afvisKommentar(d, felter);
+  if (!kraevAlle && Object.keys(a).length === 0 && Object.keys(felter).length === 0) felter.body = "send mindst ét af felterne status, nyRabat, bemaerkning";
   return Object.keys(felter).length ? { felter } : { aendring: a };
 }
 
@@ -70,7 +70,7 @@ export async function PUT(req: Request, { params }: Ctx) {
   const body = await laesJson(req);
   if ("svar" in body) return body.svar;
   const t = tjek(body.data, true);
-  if ("felter" in t) return fejl(400, "PUT kræver hele genvurderingen: status, nyRabat og kommentar", t.felter);
+  if ("felter" in t) return fejl(400, "PUT kræver hele genvurderingen: status, nyRabat og bemaerkning", t.felter);
   return koer(() => opdater(id, t.aendring));
 }
 

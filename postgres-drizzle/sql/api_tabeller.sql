@@ -47,12 +47,16 @@ CREATE TABLE IF NOT EXISTS rabatregel (
   CONSTRAINT rabatregel_start_under_maks CHECK (start_rabat <= maks_rabat)
 );
 -- Forslag til start. Kød får to dage og højere startrabat, fordi det ikke kan gå til Too Good To Go (RC5).
-INSERT INTO rabatregel (kategori, dage_foer, start_rabat, maks_rabat) VALUES
+-- Lægges kun i en tom tabel, så en regel, souschefen har slettet, ikke kommer igen ved næste start (G22).
+-- aendringer_001.sql gør derefter kødreglen til en pilot, der starter slået fra (D7).
+INSERT INTO rabatregel (kategori, dage_foer, start_rabat, maks_rabat)
+SELECT * FROM (VALUES
   ('Standard',      1, 25, 50),
   ('Kød & fisk',    2, 30, 50),
   ('Mejeri & køl',  1, 25, 50),
   ('Brød & kager',  1, 30, 50)
-ON CONFLICT (kategori) DO NOTHING;
+) AS start (kategori, dage_foer, start_rabat, maks_rabat)
+WHERE NOT EXISTS (SELECT 1 FROM rabatregel);
 
 -- Brugere til login. Kun en rolle og en butik, aldrig et personnavn (brugernavnet er fx "souschef-1").
 -- Adgangskoden gemmes kun som scrypt-hash (salt + hash), aldrig i klartekst.

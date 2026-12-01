@@ -1,6 +1,14 @@
 <!--
 Sync Impact Report
-- Versionsændring: 1.1.0 → 2.0.0 (MAJOR)
+- Versionsændring: 2.0.0 → 2.0.1 (PATCH)
+- Begrundelse: kun kolonnerne "Håndhæves" og "Bevis" i HC-tabellen er opdateret til de tests og
+  særkørsler, der findes og består efter feature 001 (T111). Alle "Hul" er lukket. Ingen regel,
+  intet princip og ingen sektion er ændret, tilføjet eller fjernet.
+- Ændrede principper: ingen
+- Skabeloner: ingen ændret
+- Udskudte punkter: ingen
+
+Tidligere rapport (1.1.0 → 2.0.0, MAJOR):
 - Begrundelse: HC-06, HC-08 og HC-09 har fået ny betydning, princip VII's "præcis tre containere"
   er blevet en starttopologi, og tekniske valg er flyttet ud af principperne til plan og ADR.
   Gennemgangen af 1.1.0 mod eksamensopgaven, arkitekturen, databasevejledningen og
@@ -316,16 +324,16 @@ defineret i princip VI. Testnavnene er navnene i den automatiske testpakke.
 
 | ID | Regel | Type | Håndhæves | Bevis |
 | --- | --- | --- | --- | --- |
-| HC-01 | En rabat, som systemet gemmer eller foreslår, er højst 50 % | P | Logiklaget (400) · `CHECK` i databasen på genvurderinger og rabatregler | **Test:** "Genvurderinger: POST 201, PATCH 200, regel om højst 50 % giver 400, PUT, DELETE 204". **Hul:** rabatregel over 50 % i API'et; `CHECK` testet direkte i databasen; anbefalet rabat højst 50 % |
-| HC-02 | Et område kvitteres højst én gang pr. butik pr. dag | P | UNIQUE i databasen · API 409 | **Test:** "Kvitteringer: POST 201, dublet 409, GET, PUT, DELETE 204, derefter 404" |
-| HC-03 | Standard-rabatreglen kan ikke slettes, hverken gennem API'et eller med webserverens databasebruger | P | API 409 · databasen (mangler) | **Test:** "Rabatregler: liste, PUT 201/200, 400, 409 og DELETE 204/404". **Hul:** værn i databasen og test af direkte sletning |
+| HC-01 | En rabat, som systemet gemmer eller foreslår, er højst 50 % | P | Logiklaget (400) · `CHECK` i databasen på genvurderinger og rabatregler | **Test:** "Genvurderinger: POST 201, PATCH 200, regel om højst 50 % giver 400, PUT, DELETE 204" og "Rabatregler: loft over 50 giver 400 (HC-01)". **Test (DB):** "DB: CHECK afviser rabat over 50 for webserverens bruger (HC-01)". **Test (unit):** "Anbefaling: aldrig over 50 og aldrig under nuværende rabat (FR-006, HC-01)". **Test (fixtur):** "Anbefaling: 60 % kræver manuel vurdering (FR-005)" |
+| HC-02 | Et område kvitteres højst én gang pr. butik pr. dag | P | UNIQUE i databasen · API 409 | **Test:** "Kvitteringer: POST 201, dublet 409, GET, PUT, DELETE 204, derefter 404" og "Kvitteringer: ukendt område giver 400 (FR-010, HC-02)". **Test (DB):** "DB: område uden for butikkens områder afvises (HC-02)" |
+| HC-03 | Standard-rabatreglen kan ikke slettes, hverken gennem API'et eller med webserverens databasebruger | P | API 409 · `CHECK` og trigger i databasen | **Test:** "Rabatregler: liste, PUT 201/200, 400, 409 og DELETE 204/404". **Test (DB):** "DB: Standard kan ikke slettes eller slås fra med webserverens bruger (HC-03)" |
 | HC-04 | Integrationen går én vej: kun læsning fra Food Waste API | P | Collectoren laver kun `GET` | **Manuel:** kodegennemgang af collectorens scripts |
-| HC-05 | Butikker, varer og målinger kan ikke ændres gennem API'et eller med webserverens databasebruger | P | Ingen skrivemetoder (405) · databasebrugeren kan kun læse butikker og har ingen ret på varer og målinger | **Test:** "Metoder, der ikke findes, giver 405". **Manuel:** rettighedstjek af databasebrugeren |
-| HC-06 | Ændringer kræver login, og butiksbundne ændringer (kvitteringer og genvurderinger) må kun ske i egen butik | E, P | API 401 og 403 | **Test:** "Roller: 401 uden login, 403 for forkert rolle og for anden butik". **Hul:** anden butik er kun testet ved oprettelse af en kvittering, ikke ved erstat og slet og ikke for genvurderinger |
+| HC-05 | Butikker, varer og målinger kan ikke ændres gennem API'et eller med webserverens databasebruger | P | Ingen skrivemetoder (405) · databasebrugeren kan kun læse butikker og har ingen ret på varer og målinger | **Test:** "Metoder, der ikke findes, giver 405". **Test (DB):** "DB: webserverens bruger kan ikke ændre butikker, varer og målinger (HC-05)" |
+| HC-06 | Ændringer kræver login, og butiksbundne ændringer (kvitteringer og genvurderinger) må kun ske i egen butik | E, P | API 401 og 403 | **Test:** "Roller: 401 uden login, 403 for forkert rolle og for anden butik" og "Roller: anden butik giver 403 ved PUT og DELETE af kvitteringer og ved genvurderinger (HC-06)" (kræver en testbruger i en anden butik). **Test (fixtur):** "Roller: anden butik giver 403 ved kvitteringer og genvurderinger (HC-06)" |
 | HC-07 | Rollerne følger adgangsmatrixen: kun souschefen må ændre genvurderinger og rabatregler og bestille en indsamling, og en medarbejder kvitterer kun som morgenhold eller aftenhold | P | API 403 | **Test:** "Roller: 401 uden login, 403 for forkert rolle og for anden butik" |
-| HC-08 | Kald til Food Waste API holder de tre grænser i princip I | C, P | Collectorens tidsplan · API 409 og 429 med `Retry-After` | **Særkørsel:** "POST /api/indsamlinger giver 202 eller 409/429". **Hul:** grænsen for manuelle kald regnes fra den seneste vellykkede måling, ikke fra det seneste kald |
-| HC-09 | Højst 5 forkerte login-forsøg pr. brugernavn pr. 15 minutter. I drift også efter en genstart | E | API 429 med `Retry-After` | **Test:** "Login: 400, 401, 200 for begge roller, /api/mig og 429 efter 5 forkerte forsøg". **Hul:** spærringen nulstilles ved genstart. Test med genstart midt i en spærring mangler |
-| HC-10 | Ingen personnavne: rolle har faste værdier, og brugernavne er rolle og nummer | C, P | `CHECK` på rolle · brugernavne kun som konvention | **Test:** "Kvitteringer: validering 400 og forkert indholdstype 415" (ukendt rolle). **Hul:** `CHECK` testet direkte i databasen; brugernavnets form håndhæves ikke |
+| HC-08 | Kald til Food Waste API holder de tre grænser i princip I | C, P | Collectorens tidsplan · API 409 og 429 med `Retry-After` | **Særkørsel:** "POST /api/indsamlinger giver 202 eller 409/429" med `INDSAMLING=1`. **Test (fixtur):** "Indsamlinger: 429 regnes fra seneste kald, også et fejlet (FR-029, HC-08)". **Manuel:** kodegennemgang (intet genforsøg) og SQL over kaldloggen (højst 5 kald i én time) |
+| HC-09 | Højst 5 forkerte login-forsøg pr. brugernavn pr. 15 minutter. I drift også efter en genstart | E | API 429 med `Retry-After` · spærringen gemmes i databasen | **Test:** "Login: 400, 401, 200 for begge roller, /api/mig og 429 efter 5 forkerte forsøg". **Test (fixtur):** "Login: sjette forsøg med rigtig adgangskode giver 429 med minutter (AC5)". **Særkørsel:** "Login: spærringen holder efter genstart af web (HC-09)" med `GENSTART=1` |
+| HC-10 | Ingen personnavne: rolle har faste værdier, og brugernavne er rolle og nummer | C, P | `CHECK` på rolle, bemærkning og brugernavn · oprettelsesscriptet afviser andre brugernavne | **Test:** "Kvitteringer: validering 400 og forkert indholdstype 415" og "Kvitteringer og genvurderinger: fri tekst afvises, faste bemærkninger accepteres (FR-012, HC-10)". **Test (fixtur, DB):** "DB: CHECK afviser ukendt rolle, bemærkning og brugernavn med personnavn (HC-10)". **Manuel:** `opret-bruger.mjs` afviser et navn som brugernavn |
 | HC-11 | Rådata overskrives og slettes aldrig | P | Collectoren vælger et nyt navn ved konflikt og overskriver aldrig | **Manuel:** kodegennemgang af collectorens scripts |
 
 **Kilder:** interview 2.6 og 3.3 (HC-01) · TO-BE-09 (HC-02) · B2 (HC-04, HC-05) ·
@@ -466,4 +474,4 @@ B4 og casen: ingen persondata (HC-10) · B8 (HC-11) · `docs/data/databasevalg-o
 - **Vejledning i det daglige:** `docs/projekt/spec-kit-guide.md`, `docs/projekt/kvalitetskrav.md`,
   `docs/teknik/arkitektur.md` og `docs/data/databasevalg-og-api.md`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
+**Version**: 2.0.1 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-12-01

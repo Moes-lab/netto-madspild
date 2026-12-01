@@ -1,10 +1,10 @@
 # Databasevalg og API
 
-> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-11-27 · [Til oversigten](../README.md)
+> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-12-01 · [Til oversigten](../README.md)
 
 > [!NOTE]
 > **Kort fortalt**
-> Projektet bruger en relationel database (PostgreSQL), fordi data er faste rækker med de samme felter og forbindelser mellem butik, vare og måling, og fordi analysen er SQL med `GROUP BY`. Rådatafilerne i `data/` er *source of truth*: databasen kan altid bygges igen fra dem. REST-API'et har 19 operationer med GET, POST, PUT, PATCH og DELETE. Det er beskrevet i OpenAPI, kan afprøves i Swagger UI på <http://localhost:3001/api-docs> og testes med `npm test`.
+> Projektet bruger en relationel database (PostgreSQL), fordi data er faste rækker med de samme felter og forbindelser mellem butik, vare og måling, og fordi analysen er SQL med `GROUP BY`. Rådatafilerne i `data/` er *source of truth*: databasen kan altid bygges igen fra dem. REST-API'et har 33 operationer med GET, POST, PUT, PATCH og DELETE. Det er beskrevet i OpenAPI, kan afprøves i Swagger UI på <http://localhost:3001/api-docs> og testes med `npm test`.
 
 | Begreb | Forklaring |
 |---|---|
@@ -46,19 +46,32 @@ MySQL blev brugt først (dag 3). Vi skiftede til PostgreSQL, fordi gruppen bruge
 |---|---|
 | **Hvad er source of truth?** | Rådatafilerne i `data/` (ét svar fra API'et pr. fil, aldrig ændret). Databasen er en kopi, der kan bygges igen med `seed` |
 | **Hvad sker der, når containerne lukkes?** | Ingenting med data. Databasen ligger i volumen `postgres-drizzle_netto-pgdata`, og filerne ligger i projektmappen. Kun `docker compose down -v` eller `docker volume rm` sletter databasen |
-| **Backup af databasen** | `docker exec netto-postgres pg_dump -U netto netto > backup.sql` |
-| **Gendan databasen** | Enten fra `backup.sql` (`psql < backup.sql`) eller helt forfra: tom database → `npm run db:push` → `npm run seed` (læser alle filer i `data/`) |
+| **Backup af databasen** | `pg_dump` i containeren til `backup/netto_ÅÅÅÅ-MM-DD_TTMM.sql` ([quickstart §2](../../specs/001-madspilds-radar/quickstart.md), [Drift](../teknik/drift.md)). Collectoren tager selv en backup før hver skemaændring |
+| **Gendan databasen** | Registrerede data (kvitteringer, genvurderinger, regler, brugere, kaldlog) kun fra backup. Målingerne kan også bygges helt forfra: collectoren kører SQL-filerne i `postgres-drizzle/sql/` på en tom database, og `seed` læser alle filer i `data/` (quickstart §9). Brug **ikke** `npm run db:push`: Drizzle kender ikke views, triggere og rettigheder (G14). Begge gendannelser er afprøvet 01/12 |
 | **Backup af rådata** | Kopiér mappen `data/` (den er ikke i Git) |
 
 ## 3. Brugere og rettigheder
 
 | Databasebruger | Bruges af | Må |
 |---|---|---|
-| `netto` | Collectoren (indsætter målinger) og administration | Alt (ejer databasen) |
-| `dashboard_app` | Dashboardets server og API'et (containeren `netto-web`) | Læse view'erne og `store`. Oprette, ændre og slette i `kvittering`, `genvurdering` og `rabatregel`. Kun **læse** `bruger` (kan ikke oprette brugere). Oprette i `indsamling`. **Ikke** røre `measurement` og `product` |
-| `dashboard_laeser` | Analyse og andre værktøjer | Kun `SELECT` på de to views |
+| `netto` | Collectoren (målinger, `api_kald`, status på bestillinger, skemaændringer) og administration | Alt (ejer databasen) |
+| `dashboard_app` | Dashboardets server og API'et (containeren `netto-web`) | Læse `store`, `tableau_maalinger`, `tableau_dashboard`, `radar_omraader`, `bruger` og `api_kald`. Oprette, ændre og slette i `kvittering`, `genvurdering`, `rabatregel` og `login_forsoeg`. Læse og oprette i `indsamling`. **Ikke** oprette brugere og **ikke** røre `measurement` og `product` |
+| `dashboard_laeser` | Tableau Desktop og andre analyseværktøjer | Kun `SELECT` på `tableau_maalinger` og `tableau_dashboard` |
 
-Testet: `dashboard_laeser` får "permission denied" på `measurement`, og `dashboard_app` har kun de rettigheder, tabellen viser. Rollerne laves af `postgres-drizzle/sql/laeserolle.sql` og `approlle.sql`. Adgangskoderne er tilfældige og ligger kun i `.env`-filer.
+Testet: `dashboard_laeser` får "permission denied" på `measurement`, og `dashboard_app` har kun de rettigheder, tabellen viser. Rollerne laves af `postgres-drizzle/sql/laeserolle.sql` og `approlle.sql`, og rettighederne sættes af `rettigheder.sql` ved hver start af collectoren. Adgangskoderne er tilfældige og ligger kun i `.env`-filer.
+
+### Tabeller
+
+| Tabel | Slags | Skrives af |
+|---|---|---|
+| `store`, `product`, `measurement` | Observeret (fra Salling Groups API, ændres aldrig) | Collectoren |
+| `api_kald` | Observeret: én række pr. kald til Salling, planlagt eller bestilt | Collectoren |
+| `kvittering`, `genvurdering`, `rabatregel`, `bruger` | Registreret af butikken | Web (brugere: administratoren) |
+| `indsamling` | Registreret: souschefens bestilling af en måling | Web opretter, collectoren sætter status |
+| `login_forsoeg` | Driftsdata: forkerte login pr. brugernavn (HMAC af navnet, aldrig selve navnet) | Web |
+| `skemaaendring` | Driftsdata: hvilke skemaændringer er kørt | Collectoren |
+
+Kolonnerne står i [Datamodel](datamodel.md).
 
 ---
 
@@ -66,16 +79,16 @@ Testet: `dashboard_laeser` får "permission denied" på `measurement`, og `dashb
 
 | | |
 |---|---|
-| **Beskrivelse** | `dashboard/public/openapi.yaml` (OpenAPI 3.1): 20 adresser og 30 operationer |
+| **Beskrivelse** | `dashboard/public/openapi.yaml` (OpenAPI 3.1, version 1.1.0): 23 adresser og 33 operationer |
 | **Afprøv** | <http://localhost:3001/api-docs> (Swagger UI) |
-| **Test** | `npm test` i `dashboard/` (kører mod den kørende server). 28/11: 13 test bestået, 1 sprunget over (se nedenfor) |
+| **Test** | `npm test` i `dashboard/` mod den kørende server og `npm run test:fixtur` mod en testdatabase med kendte data. 01/12: 22 bestået og 3 sprunget over, fixturen 18 bestået ([Testplan](../teknik/testplan.md)) |
 | **Format** | JSON ind og ud. Alle tider er dansk tid. Fejl har altid `{ "fejl": "...", "felter": { ... } }` |
 
 ### Ressourcer, metoder og statuskoder
 
 | Ressource | Metode og adresse | Svar | Bruges til |
 |---|---|---|---|
-| Login | `POST /api/login` | 200 + cookie, 400, **401**, 415, **429** + `Retry-After` | Log ind med brugernavn og adgangskode. Giver et token (8 timer) |
+| Login | `POST /api/login` | 200 + cookie, 400, **401**, 415, **429** + `Retry-After` og `ventMinutter` | Log ind med brugernavn og adgangskode. Giver et token (8 timer) |
 | | `POST /api/logout` | 204 | Sletter cookien |
 | | `GET /api/mig` | 200, **401** | Hvem er logget ind |
 | Oversigt | `GET /api/oversigt` | 200, 503 | Færdige tal til dashboardet |
@@ -94,10 +107,13 @@ Testet: `dashboard_laeser` får "permission denied" på `measurement`, og `dashb
 | | `PATCH /api/genvurderinger/{id}` | 200, 400, 404 | Ret status, ny rabat eller kommentar (TO-BE-11) |
 | | `PUT /api/genvurderinger/{id}` | 200, 400, 404 | Erstat alle tre felter |
 | | `DELETE /api/genvurderinger/{id}` | 204, 404 | Fjern varen fra listen |
+| | `GET /api/genvurderinger/opsummering?butikId&fra&til` | 200, 400, 404, 503 | Antal pr. status og andel solgt de seneste 14 dage (SC-007) |
 | Indsamlinger | `GET /api/indsamlinger` | 200 | De seneste anmodninger |
-| | `POST /api/indsamlinger` | **202** + `Location`, **409**, **429** + `Retry-After` | Bed collectoren om en måling nu |
+| | `POST /api/indsamlinger` | **202** + `Location`, **409** (der venter allerede en), **429** + `Retry-After`, `dataAlderMinutter` og `kanBestillesOmMinutter` | Bed collectoren om en måling nu. Højst én pr. 15 minutter efter seneste kald til Salling, også et fejlet |
 | | `GET /api/indsamlinger/{id}` | 200, 404 | Status: afventer, koerer, faerdig eller fejl |
 | Dagens liste | `GET /api/dagens-liste?butik&dato` | 200, 400, 404 | Morgenholdets liste delt på områder, med kvittering (TO-BE-02 og 03) |
+| Områder | `GET /api/omraader?butik` | 200, 400, 404, 503 | Butikkens områder de seneste 7 dage. En kvittering skal gælde et af dem |
+| Datastatus | `GET /api/datastatus` | 200, 503 | Hvor gamle tallene er, seneste kald og hvornår en ny måling kan bestilles |
 | Ikke-sælger | `GET /api/ikke-saelger?butik&timer` | 200, 400 | Nedsatte varer, hvor antallet ikke er faldet i `timer` timer (TO-BE-10) |
 | Anbefalinger | `GET /api/anbefalinger?butik&timer&vare&handling` | 200, 400, 404 | Anbefalet rabat pr. vare ud fra reglerne (TO-BE-05) |
 | Salg | `GET /api/salg?gruppe&butik&kategori&fra&til&antal` | 200, 400 | Skønnet salg pr. kategori eller vare |
@@ -119,22 +135,27 @@ Alle `POST`, `PUT`, `PATCH` og `DELETE` (undtagen login og logout) kan også giv
 | **Token** | Signeret med HMAC-SHA256 og `SESSION_SECRET` (kun i `.env`). Gælder 8 timer (én vagt). Sendes som `Authorization: Bearer ...` eller i cookien `radar_session` (`HttpOnly`, `SameSite=Strict`) |
 | **Læsning** | Alle `GET` er åbne. Dashboardet og radaren viser kun offentlige tilbudsdata |
 
-| Handling | Ikke logget ind | Medarbejder | Souschef |
-|---|---|---|---|
-| Læse (alle `GET`) | ✅ | ✅ | ✅ |
-| Kvittere for et område (`/api/kvitteringer`) | 401 | ✅ egen butik, kun som morgenhold eller aftenhold | ✅ egen butik |
-| Genvurderinger (`POST`, `PATCH`, `PUT`, `DELETE`) | 401 | 403 | ✅ egen butik |
-| Rabatregler (`PUT`, `DELETE`) | 401 | 403 | ✅ |
-| Ekstra indsamling (`POST /api/indsamlinger`) | 401 | 403 | ✅ |
-| Data i en **anden** butik | 401 | 403 | 403 |
+Adgangsmatricen fra constitution, princip IV:
+
+| Operation | Ikke logget ind | Medarbejder | Souschef | Butik |
+| --- | --- | --- | --- | --- |
+| Læse målinger, butikker, beregninger, kvitteringer, genvurderinger, rabatregler, indsamlinger | ✅ | ✅ | ✅ | Alle butikker |
+| Se egen bruger | 401 | ✅ | ✅ | – |
+| Logge ind og ud | ✅ | ✅ | ✅ | – |
+| Kvitteringer (oprette, erstatte, slette) | 401 | ✅ kun som morgenhold eller aftenhold (ellers 403) | ✅ | Kun egen butik (ellers 403) |
+| Genvurderinger | 401 | 403 | ✅ | Kun egen butik |
+| Rabatregler | 401 | 403 | ✅ | Ingen binding |
+| Ekstra indsamling | 401 | 403 | ✅ | Ingen binding |
+| Ændre butikker, varer, målinger | 405 | 405 | 405 | – |
+| Oprette og ændre brugere | Ikke i API'et. Kun administratoren med `opret-bruger.mjs` | | | |
 
 | Statuskode | Betyder | Eksempel |
 |---|---|---|
-| **401 Unauthorized** | Vi ved ikke, hvem du er | Intet token, forkert signatur eller udløbet token. Svaret har headeren `WWW-Authenticate: Bearer` |
+| **401 Unauthorized** | Vi ved ikke, hvem du er | Intet token, forkert signatur, udløbet token eller en deaktiveret bruger ("Brugeren er deaktiveret. Kontakt administratoren."). Svaret har headeren `WWW-Authenticate: Bearer` |
 | **403 Forbidden** | Vi ved, hvem du er, men du må ikke | En medarbejder prøver at ændre en rabatregel |
-| **429 Too Many Requests** | For mange forkerte forsøg | 5 forkerte adgangskoder for samme brugernavn inden for 15 minutter |
+| **429 Too Many Requests** | For mange forkerte forsøg | 5 forkerte adgangskoder for samme brugernavn inden for 15 minutter. Svaret siger, hvor mange minutter der er tilbage. Spærringen gemmes i `login_forsoeg` og holder efter en genstart |
 
-Testet 28/11 i `npm test`: 401 uden login, 403 for medarbejder på genvurderinger, regler og indsamling, 403 for souschef i en anden butik, 401 for et token med ændret signatur og 429 efter 5 forkerte forsøg. `dashboard_app` får "permission denied", hvis den prøver at ændre i `bruger`.
+Testet 01/12 i `npm test` og fixturen: 401 uden login, 403 for medarbejder på genvurderinger, regler og indsamling, 403 for souschef i en anden butik ved kvitteringer og genvurderinger, 401 for et token med ændret signatur, 401 med det samme for en deaktiveret bruger, 429 efter 5 forkerte forsøg (også med rigtig adgangskode som sjette forsøg) og spærringen efter genstart af web. `dashboard_app` får "permission denied", hvis den prøver at ændre i `bruger`.
 
 ### Hvorfor sådan
 
@@ -148,7 +169,7 @@ Testet 28/11 i `npm test`: 401 uden login, 403 for medarbejder på genvurderinge
 | **409 Conflict** | Samme område kan kun kvitteres én gang pr. dag. Databasens UNIQUE-regel håndhæver det, også hvis to telefoner sender samtidig |
 | **415 Unsupported Media Type** | Body skal være JSON. Så kan en formular ikke sende data ved en fejl |
 | **202 Accepted ved indsamling** | Målingen laves af collectoren bagefter (inden for ca. 20 sekunder). Status følges på `Location`-adressen |
-| **429 Too Many Requests** | Højst én ekstra måling pr. 15 minutter af hensyn til Salling Groups kvote. `Retry-After` siger, hvor længe man skal vente |
+| **429 Too Many Requests** | Højst én ekstra måling 15 minutter efter seneste kald til Salling, planlagt eller bestilt, også et fejlet, og højst 5 kald i én time (HC-08). Tjekket i én transaktion med en lås i databasen, så to samtidige bestillinger ikke begge går igennem. `Retry-After` siger, hvor længe man skal vente |
 | **Reglen om højst 50 % rabat** | Tjekkes både i API'et (400) og i databasen (`CHECK`) |
 | **Radaren regnes i SQL** | Dagens liste, ikke-sælger, anbefalinger og salg er beregninger. De gemmes ikke, men regnes hver gang ud fra de nyeste målinger, så de aldrig er forældede |
 | **PUT på rabatregler kan oprette** | Kategorien er selve nøglen, så klienten kender adressen på forhånd. 201 første gang, 200 bagefter |
@@ -172,9 +193,8 @@ Nye felter og nye adresser er ikke breaking. Skal et felt omdøbes eller fjernes
 
 ### Ikke løst endnu
 
-- **HTTPS:** Lokalt kører serveren på http. I drift skal den bag HTTPS, ellers kan tokenet læses på netværket (cookien sættes automatisk som `Secure` på https).
-- **Log ud før tid:** `POST /api/logout` sletter cookien, men et token, der er kopieret, gælder til det udløber (højst 8 timer). I drift: en liste over spærrede tokens, eller sæt brugeren til `aktiv = false`.
-- **Låsen ved forkerte forsøg** ligger i serverens hukommelse og nulstilles ved genstart.
+- **HTTPS:** Lokalt kører serveren på http. I drift skal den bag HTTPS, ellers kan tokenet læses på netværket. Cookien får `Secure`, når forespørgslen kommer over https, eller når `COOKIE_SECURE=1` (testet 01/12, R15). Se [Drift](../teknik/drift.md).
+- **Log ud før tid:** `POST /api/logout` sletter cookien, men et token, der er kopieret, gælder til det udløber (højst 8 timer). I drift: en liste over spærrede tokens, eller sæt brugeren til `aktiv = false` (virker med det samme).
 - **Rigtigt login i drift** ville bruge Salling Groups eget medarbejderlogin (SSO). Det har vi ikke adgang til, og vi bruger det ikke (B2).
 - **Salget er et skøn:** Et fald i antal kan også være kassation eller flytning, og en vare, der forsvinder helt mellem to målinger, tælles ikke med. Salling Groups API har ingen salgstal.
 - **Dagens liste kender kun nedsatte varer:** API'et viser kun varer med gul etiket. I drift skulle listen bruge Nettos egne datoer fra MyStore.

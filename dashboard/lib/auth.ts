@@ -75,15 +75,37 @@ function tokenFra(req: Request) {
   return c ? decodeURIComponent(c.slice(COOKIE.length + 1)) : null;
 }
 
-// Den bruger, der er logget ind (eller null). Brugeren slås op hver gang, så en deaktiveret bruger mister adgangen med det samme.
-export async function hentBruger(req: Request): Promise<Bruger | null> {
-  const t = tokenFra(req);
+// Brugeren bag et token (eller null). Brugeren slås op hver gang, så en deaktiveret bruger mister adgangen med det samme.
+// "deaktiveret": tokenet er gyldigt, men administratoren har sat aktiv = false (K15)
+async function brugerFraToken(t: string | null | undefined): Promise<Bruger | "deaktiveret" | null> {
   const p = t ? laesToken(t) : null;
   if (!p) return null;
-  const [b] = await sql<Bruger[]>`
-    SELECT b.id, b.brugernavn, b.rolle, b.store_id AS "butikId", s.name AS butik
-    FROM bruger b JOIN store s ON s.store_id = b.store_id WHERE b.id = ${p.id} AND b.aktiv`;
-  return b ?? null;
+  const [b] = await sql<(Bruger & { aktiv: boolean })[]>`
+    SELECT b.id, b.brugernavn, b.rolle, b.store_id AS "butikId", s.name AS butik, b.aktiv
+    FROM bruger b JOIN store s ON s.store_id = b.store_id WHERE b.id = ${p.id}`;
+  if (!b) return null;
+  if (!b.aktiv) return "deaktiveret";
+  const { aktiv: _a, ...bruger } = b;
+  return bruger;
+}
+
+// Den bruger, der er logget ind, ud fra cookien eller Authorization-headeren i et API-kald
+export const hentBruger = (req: Request) => brugerFraToken(tokenFra(req));
+export const DEAKTIVERET = "Brugeren er deaktiveret. Kontakt administratoren.";
+
+// Den bruger, der er logget ind, i server-komponenter (layout og sider), ud fra cookien. Samme tjek af aktiv som kraev.
+// Giver null uden login, uden SESSION_SECRET, og når databasen ikke svarer: siderne kan altid ses uden login (FR-032).
+export async function aktuelBruger(): Promise<Bruger | null> {
+  // Cookien læses først, så alle sider bygges ved hvert besøg (også når SESSION_SECRET mangler under next build)
+  const { cookies } = await import("next/headers");
+  const t = (await cookies()).get(COOKIE)?.value;
+  if (!hemmelighed()) return null;
+  try {
+    const b = await brugerFraToken(t);
+    return b === "deaktiveret" ? null : b;
+  } catch {
+    return null;
+  }
 }
 
 const ikkeLoggetInd = () =>
@@ -92,13 +114,14 @@ const ikkeLoggetInd = () =>
 // Kræver login og (valgfrit) en bestemt rolle. Brug: const a = await kraev(req, ["souschef"]); if ("svar" in a) return a.svar;
 export async function kraev(req: Request, roller: readonly LoginRolle[] = ROLLE_LOGIN): Promise<{ bruger: Bruger } | { svar: Response }> {
   if (!hemmelighed()) return { svar: fejl(503, "Login er ikke sat op (SESSION_SECRET mangler i .env)") };
-  let b: Bruger | null;
+  let b: Bruger | "deaktiveret" | null;
   try {
     b = await hentBruger(req);
   } catch {
     return { svar: fejl(503, "Databasen svarer ikke. Kører netto-postgres?") };
   }
   if (!b) return { svar: ikkeLoggetInd() };
+  if (b === "deaktiveret") return { svar: fejl(401, DEAKTIVERET) };
   if (!roller.includes(b.rolle)) return { svar: fejl(403, `Kræver rollen ${roller.join(" eller ")}. Du er ${b.rolle}`) };
   return { bruger: b };
 }
@@ -107,21 +130,36 @@ export async function kraev(req: Request, roller: readonly LoginRolle[] = ROLLE_
 export const egenButik = (b: Bruger, butikId: string) =>
   b.butikId === butikId ? null : fejl(403, "Du kan kun ændre data i din egen butik", { butikId: b.butikId });
 
-// ---------- for mange forkerte forsøg ----------
-// Højst 5 forkerte adgangskoder pr. brugernavn pr. 15 minutter (i hukommelsen; nulstilles ved genstart).
-const forsoeg = new Map<string, { n: number; til: number }>();
-const VINDUE_MS = 15 * 60 * 1000;
-export function laast(navn: string) {
-  const f = forsoeg.get(navn);
-  if (!f || f.til < Date.now()) return 0;
-  return f.n >= 5 ? Math.ceil((f.til - Date.now()) / 1000) : 0;
+// ---------- for mange forkerte forsøg (R3, ADR-04, data-model.md "login_forsoeg", HC-09) ----------
+// Højst 5 forkerte adgangskoder pr. brugernavn pr. 15 minutter. Tælleren ligger i databasen, så den holder efter en genstart.
+// Nøglen er HMAC-SHA256 af brugernavnet med SESSION_SECRET (hex). Brugernavnet selv gemmes aldrig (HC-10).
+const MAKS_FORSOEG = 5;
+const VINDUE = "15 minutes";
+function noegle(navn: string) {
+  const s = hemmelighed();
+  if (!s) throw new Error("SESSION_SECRET mangler");
+  return createHmac("sha256", s).update(navn.toLowerCase()).digest("hex");
 }
-export function forkert(navn: string) {
-  const f = forsoeg.get(navn);
-  if (!f || f.til < Date.now()) forsoeg.set(navn, { n: 1, til: Date.now() + VINDUE_MS });
-  else f.n++;
+// Regel 4 og 1: sletter udløbne rækker og giver sekunderne til vinduets slutning, hvis brugernavnet er spærret (ellers 0)
+export async function laast(navn: string): Promise<number> {
+  await sql`DELETE FROM login_forsoeg WHERE vindue_til <= now()`;
+  const [r] = await sql<{ sek: number }[]>`
+    SELECT ceil(extract(epoch FROM vindue_til - now()))::int AS sek FROM login_forsoeg
+    WHERE noegle = ${noegle(navn)} AND vindue_til > now() AND antal >= ${MAKS_FORSOEG}`;
+  return r ? Math.max(1, r.sek) : 0;
 }
-export const nulstil = (navn: string) => forsoeg.delete(navn);
+// Regel 2: ét forkert forsøg mere. Et udløbet vindue starter forfra
+export async function forkert(navn: string) {
+  await sql`
+    INSERT INTO login_forsoeg AS f (noegle, antal, vindue_til) VALUES (${noegle(navn)}, 1, now() + ${VINDUE}::interval)
+    ON CONFLICT (noegle) DO UPDATE SET
+      antal = CASE WHEN f.vindue_til > now() THEN LEAST(f.antal + 1, 32767) ELSE 1 END,
+      vindue_til = CASE WHEN f.vindue_til > now() THEN f.vindue_til ELSE now() + ${VINDUE}::interval END`;
+}
+// Regel 3: rigtig adgangskode sletter rækken
+export async function nulstil(navn: string) {
+  await sql`DELETE FROM login_forsoeg WHERE noegle = ${noegle(navn)}`;
+}
 
 // Hvilken butik hører en kvittering eller genvurdering til? (null = findes ikke)
 export async function butikFor(tabel: "kvittering" | "genvurdering", id: number) {

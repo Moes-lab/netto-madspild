@@ -1,6 +1,7 @@
 # Collector: henter målinger fra Salling Groups API hver time og lægger dem i PostgreSQL.
 FROM node:22-alpine
-RUN apk add --no-cache bash curl postgresql-client tzdata
+# postgresql17-client: pg_dump skal have samme major-version som serveren (postgres:17), ellers fejler backuppen (G24).
+RUN apk add --no-cache bash curl postgresql17-client tzdata
 ENV TZ=Europe/Copenhagen
 WORKDIR /app
 COPY postgres-drizzle/package.json postgres-drizzle/package-lock.json postgres-drizzle/

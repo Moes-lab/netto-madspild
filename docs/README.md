@@ -75,6 +75,8 @@ Detaljer: [Problemer og rodårsager](analyse/problemer-og-rodaarsager.md) · [M�
 | [Dashboard](teknik/dashboard.md) | Projektets eget dashboard i Next.js: grafer, opbygning, start og stop |
 | [Tableau](teknik/tableau.md) | Sådan forbindes Tableau til data, og den første graf |
 | [Fejlfinding](teknik/fejlfinding.md) | Alle fejl, vi har mødt, og hvordan de blev løst |
+| [Testplan](teknik/testplan.md) | Testniveauer, beviser for HC-reglerne, kørsler, accepttest og målinger |
+| [Drift](teknik/drift.md) | Backup, gendannelse, ren checkout, sikkerhed i drift og overvågning |
 
 ### Logbog
 | Dag | Dato | Indhold |

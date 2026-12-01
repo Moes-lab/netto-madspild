@@ -1,6 +1,7 @@
 # Hele Madspilds-radaren i Docker: database, collector (henter data hver time) og dashboard.
 # Start: docker compose up -d --build     Stop: docker compose stop     Se logs: docker compose logs -f collector
 # Data ligger i volumen postgres-drizzle_netto-pgdata og i mappen data/. Kør ALDRIG "docker compose down -v".
+# Logs ligger i logs/, og backups før skemaændringer i backup/. Ingen af dem kommer i Git.
 name: madspilds-radaren
 
 services:
@@ -13,7 +14,7 @@ services:
       POSTGRES_USER: netto
       POSTGRES_DB: netto
     ports:
-      - "5434:5432"                          # 5434 på computeren: 5433 er optaget af en anden Postgres
+      - "127.0.0.1:5434:5432"                # kun fra denne computer (R15, G10). 5433 er optaget af en anden Postgres
     volumes:
       - netto-pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -34,8 +35,8 @@ services:
     volumes:
       - ./data:/app/data                     # målingerne gemmes i projektmappen som før
       - ./.env:/app/.env:ro                  # API-nøglen (SALLING_TOKEN), kun læse
-      - ./hent.log:/app/hent.log
-      - ./opdater.log:/app/opdater.log
+      - ./logs:/app/logs                     # hent.log og opdater.log (mapper, så filerne ikke skal findes på forhånd, G19)
+      - ./backup:/app/backup                 # backup før skemaændringer (pg_dump, VIII). Ikke i Git
 
   web:
     build: ./dashboard
@@ -56,4 +57,6 @@ services:
 volumes:
   netto-pgdata:
     external: true
-    name: postgres-drizzle_netto-pgdata      # den volumen, databasen har brugt siden 27/11
+    # Den volumen, databasen har brugt siden 27/11. En test af en ren checkout sætter PGDATA_VOLUME til
+    # en anden volumen (fx netto-test-pgdata), så de rigtige data ikke røres (R14, quickstart §10).
+    name: ${PGDATA_VOLUME:-postgres-drizzle_netto-pgdata}

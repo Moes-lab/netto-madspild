@@ -1,4 +1,4 @@
-// GET /api/rabatregler : alle rabatregler (Standard + kategori-regler)
+// GET /api/rabatregler : alle rabatregler (Standard + kategori-regler), med pilot (K12). Åben for alle (/regler)
 import { sql } from "@/lib/db";
 import { koer, svar } from "@/lib/api";
 import { REGEL_SELECT } from "@/lib/felter";

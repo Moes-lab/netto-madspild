@@ -39,7 +39,7 @@
   - Alle fire er rettet i validering 2.
 - **Validering 2 (2026-11-29):** 15 af 16 bestået.
   - **[NEEDS CLARIFICATION]:** De tre markeringer er afløst af beslutninger under Clarifications: FR-003 (kun gul etiket i MVP), FR-005 (over 50 % kræver manuel vurdering) og FR-025 (kødpilot). Ordet står stadig i citatet under Input, men det er ikke en markering.
-  - **Genåbnet: "Featuren opfylder de målbare resultater".** Prototypen har 11 kendte forskelle fra spec'en (D1–D11 under Assumptions). Punktet kan først krydses af, når de er lukket som opgaver i `tasks.md` og efterprøvet med converge. Desuden skal FR-014, FR-020, FR-027, beskeden ved loginspærring og NFR-008 efterprøves mod prototypen.
+  - **Genåbnet: "Featuren opfylder de målbare resultater".** Prototypen har 12 kendte forskelle fra spec'en (D1–D12 under Assumptions). Punktet kan først krydses af, når de er lukket som opgaver i `tasks.md` og efterprøvet med converge. Desuden skal FR-014, FR-020, FR-027, beskeden ved loginspærring og NFR-008 efterprøves mod prototypen.
 - **Rettet i validering 2:**
   - FR-005 gælder før de andre rabatregler.
   - FR-015 og FR-028 er præcise definitioner med regneeksempler.

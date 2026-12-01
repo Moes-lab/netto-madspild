@@ -40,6 +40,7 @@ function hvor(f: Filter, medKategori = true) {
 
 export type Kpi = {
   maalinger: number;
+  etiketter: number; // forskellige gule etiketter i udvalget (K13)
   seneste: string | null;
   senesteAntal: number;
   gnsRabat: number | null;
@@ -55,6 +56,7 @@ export async function hentDashboard(f: Filter) {
     WITH t AS (SELECT * FROM tableau_dashboard ${hvor(f)}),
          s AS (SELECT MAX(maalt) AS maalt FROM t)
     SELECT COUNT(DISTINCT t.maalt)::int                                        AS maalinger,
+           COUNT(DISTINCT (t.butik, t.offer_ean))::int                         AS etiketter,
            to_char((SELECT maalt FROM s), 'DD/MM HH24:MI')                     AS seneste,
            COUNT(*) FILTER (WHERE t.maalt = (SELECT maalt FROM s))::int        AS "senesteAntal",
            ROUND(AVG(t.rabat_pct), 1)::float                                   AS "gnsRabat",
@@ -69,8 +71,10 @@ export async function hentDashboard(f: Filter) {
     GROUP BY tableau_dashboard.maalt, butik
     ORDER BY tableau_dashboard.maalt, butik`;
 
-  const kategorier = await sql<{ kategori: string; antal: number; gnsRabat: number }[]>`
-    SELECT kategori, COUNT(*)::int AS antal, ROUND(AVG(rabat_pct), 1)::float AS "gnsRabat"
+  // K13: antal er målinger (rækker), etiketter er forskellige gule etiketter (butik + offer_ean) i udvalget
+  const kategorier = await sql<{ kategori: string; antal: number; etiketter: number; gnsRabat: number }[]>`
+    SELECT kategori, COUNT(*)::int AS antal, COUNT(DISTINCT (butik, offer_ean))::int AS etiketter,
+           ROUND(AVG(rabat_pct), 1)::float AS "gnsRabat"
     FROM tableau_dashboard ${hvor(f, false)}
     GROUP BY kategori
     ORDER BY antal DESC`;
@@ -110,6 +114,8 @@ export async function hentDashboard(f: Filter) {
     p[r.butik] = r.antal;
   }
 
+  // Niveauernes værdier bruges af Tableau og filtrene og ændres ikke (K13). Grænserne (R17): rabat < 30, 30 ≤ rabat < 50
+  // og rabat ≥ 50. Fordelingen tæller målinger (rækker), som Tableau gør
   const niveauer = ["Under 30 %", "30-49 %", "50 % og mere"];
   const katIGraf = [...new Set(niveauRaekker.map((r) => r.kategori))];
   const rabatNiveau = kategorier

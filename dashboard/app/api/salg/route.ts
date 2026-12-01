@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     const data = await salg(gruppe, { butik, kategori, fra, til }, antal);
     return svar({
       gruppe,
-      note: "Skøn: et fald i antal kan også være kassation eller flytning. Varer, der forsvinder helt, tælles ikke som solgt.",
+      note: "Skøn: et fald i antal kan også være kassation eller flytning. En etiket, der forsvinder mellem to målinger, tælles som forsvundet og ikke som solgt.",
       data,
     });
   });

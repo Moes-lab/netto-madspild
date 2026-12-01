@@ -1,6 +1,6 @@
 # Arkitektur
 
-> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-11-27 · [Til oversigten](../README.md)
+> Del af projektdokumentationen for Madspilds-radaren · opdateret 2026-12-01 · [Til oversigten](../README.md)
 
 > [!NOTE]
 > **Kort fortalt**
@@ -131,7 +131,7 @@ Målt 27/11 lokalt: siden svarede på ca. 25 ms og API'et på ca. 23 ms (5 kald 
 
 | Attribut | Hvorfor vigtig | Konkret mål | Status |
 |---|---|---|---|
-| **Pålidelighed** (data kommer ind) | Uden målinger kan man ikke se udviklingen eller skønne salget | Mindst 95 % af de planlagte kørsler lykkes. Tjekkes i `opdater.log` | 4 ud af 4 kørsler OK indtil nu (27/11) |
+| **Pålidelighed** (data kommer ind) | Uden målinger kan man ikke se udviklingen eller skønne salget | Mindst 107 af 112 planlagte kørsler om ugen lykkes (NFR-002). Tjekkes i `api_kald` | 12 af 12 planlagte kald OK fra 30/11 kl. 18 til 01/12 kl. 17. Kørsler, mens computeren var slukket, mangler (under en uge målt) |
 | **Sikkerhed** | Nøgler og databaseadgang må ikke slippe ud | Ingen hemmeligheder i Git. Alle filtre tjekkes, og SQL bruger parametre | Opfyldt, men se svagheder |
 | **Ændringsvenlighed** | Nye grafer eller en ny datakilde skal kunne tilføjes uden at ændre det hele | En ny graf kræver kun en ny forespørgsel i `lib/data.ts` og en komponent | Opfyldt (views samler reglerne ét sted) |
 
@@ -144,10 +144,31 @@ Målt 27/11 lokalt: siden svarede på ca. 25 ms og API'et på ca. 23 ms (5 kald 
 | Svaghed | Risiko | TO-BE |
 |---|---|---|
 | ~~Dashboardet logger ind som databasens superbruger~~ | | ✅ Løst: dashboardet bruger `dashboard_app`, der kun må ændre API'ets egne tabeller og ikke målingerne |
-| Ingen login | Alle med adgang til computeren kan se dashboardet | Login med to roller: souschef ser sin butik, driftsudvikling ser alle (401 = ikke logget ind, 403 = ingen adgang) |
+| ~~Ingen login~~ | | ✅ Løst 01/12: login med to roller (medarbejder og souschef), bundet til én butik. Se adgangsmatricen nedenfor |
 | ~~Next.js og collector kører ikke i Docker~~ | | ✅ Løst 27/11: `docker-compose.yml` i roden starter `db`, `collector` og `web` |
-| Logik og dataadgang ligger samme sted (`lib/data.ts`) | Sværere at teste og udskifte databasen | Del i et service-lag (regning) og et repository-lag (SQL) |
 | ~~`GET /api/oversigt` er ikke dokumenteret~~ | | ✅ Løst 27/11: OpenAPI og Swagger UI, se [Databasevalg og API](../data/databasevalg-og-api.md) |
+| ~~Spærringen ved forkerte login lå i serverens hukommelse~~ | | ✅ Løst 01/12: gemt i tabellen `login_forsoeg`, så den holder efter en genstart (HC-09) |
+| Lokalt kører alt over HTTP | Cookien kan læses på netværket, hvis porten åbnes | I drift afsluttes HTTPS foran `web`, og cookien får `Secure` ([Drift](drift.md)) |
 | Salget kan kun skønnes | Anbefalingerne kan være forkerte | Valider skønnet med butikkens egen optælling |
+
+**Fravalgt:** Et service-lag og et repository-lag oven på `lib/data.ts` og `lib/radar.ts`. Princip VII i constitution tillader ikke flere lag uden en begrundelse i Complexity Tracking, og to filer med SQL og regning er nemme at teste med fixturen.
+
+### Adgangsmatrix
+
+Fra constitution, princip IV. Rollen og butikken tjekkes på serveren ved hvert kald.
+
+| Operation | Ikke logget ind | Medarbejder | Souschef | Butik |
+| --- | --- | --- | --- | --- |
+| Læse målinger, butikker, beregninger, kvitteringer, genvurderinger, rabatregler, indsamlinger | ✅ | ✅ | ✅ | Alle butikker |
+| Se egen bruger | 401 | ✅ | ✅ | – |
+| Logge ind og ud | ✅ | ✅ | ✅ | – |
+| Kvitteringer (oprette, erstatte, slette) | 401 | ✅ kun som morgenhold eller aftenhold (ellers 403) | ✅ | Kun egen butik (ellers 403) |
+| Genvurderinger | 401 | 403 | ✅ | Kun egen butik |
+| Rabatregler | 401 | 403 | ✅ | Ingen binding |
+| Ekstra indsamling | 401 | 403 | ✅ | Ingen binding |
+| Ændre butikker, varer, målinger | 405 | 405 | 405 | – |
+| Oprette og ændre brugere | Ikke i API'et. Kun administratoren med `opret-bruger.mjs` | | | |
+
+En deaktiveret bruger får 401 ved næste kald, også med en gyldig cookie (K15).
 
 Se også [Dataflow](../data/dataflow.md), [Dashboard](dashboard.md) og [Beslutningslog](../projekt/beslutninger.md).

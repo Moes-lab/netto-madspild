@@ -5,8 +5,8 @@ header h1 { margin: 0; font-size: 28px; }
 header p { margin: 4px 0 20px; color: #4b5563; }
 .kpier { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
 .kpi { background: white; border-radius: 10px; padding: 16px; color: #4b5563; font-size: 14px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
-.kpi span { display: block; font-size: 30px; font-weight: 700; color: #1e3a8a; }
-.kpi.advarsel span { color: #b45309; }
+.kpi > span:first-child { display: block; font-size: 30px; font-weight: 700; color: #1e3a8a; }
+.kpi.advarsel > span:first-child { color: #b45309; }
 .grafer { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .kort { background: white; border-radius: 10px; padding: 16px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
 .kort h2 { margin: 0; font-size: 17px; }
@@ -25,3 +25,104 @@ footer { margin-top: 16px; font-size: 12px; color: #6b7280; }
 .varer th { color: #6b7280; font-weight: 600; }
 .varer .tal { text-align: right; white-space: nowrap; }
 .varer tr.lav td { background: #fffbeb; }
+
+/* ---------- fælles skærmdele (skærmkontrakten, fælles regel 1, 3, 4, 8 og 9) ---------- */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 2px; }
+button:disabled { opacity: 0.6; cursor: default; }
+
+.navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 52px; padding: 4px 12px; background: #1e3a8a; color: white; }
+.navigation ul { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 0; padding: 0; list-style: none; }
+.navigation a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 6px; color: white; text-decoration: none; }
+.navigation a[aria-current="page"] { background: rgb(255 255 255 / 0.18); text-decoration: underline; text-underline-offset: 4px; }
+.navigation-bruger { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.navigation button { min-height: 44px; padding: 0 12px; border: 1px solid white; border-radius: 6px; background: transparent; color: white; font: inherit; font-size: 14px; cursor: pointer; }
+.navigation :focus-visible { outline-color: #fbbf24; }
+.navigation .fejltekst { color: #fde68a; }
+
+.side.smal { max-width: 480px; }
+.formular { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 10px; background: white; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+.formular label, .butikvalg { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.formular input, .butikvalg select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #9ca3af; border-radius: 6px; background: white; font: inherit; font-size: 16px; font-weight: 400; }
+.formular button { min-height: 44px; border: 0; border-radius: 6px; background: #1e3a8a; color: white; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.butikvalg { max-width: 360px; margin-bottom: 12px; }
+.fejltekst { color: #b91c1c; font-size: 14px; font-weight: 500; }
+
+.datastatus { margin: 0 0 12px; color: #374151; font-size: 14px; }
+.datastatus p { margin: 0 0 6px; }
+.bjaelke-gul { padding: 8px 12px; border-radius: 6px; background: #fde68a; color: #78350f; font-weight: 600; }
+.datastatus-kald { color: #7f1d1d; }
+
+.maerke { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid; border-radius: 999px; font-size: 12px; font-weight: 700; vertical-align: middle; }
+.maerke-skoen { background: #dbeafe; color: #1e3a8a; }
+.maerke-pilot { background: #ffedd5; color: #7c2d12; }
+
+/* ---------- /liste (Flow A) ---------- */
+.side.liste { max-width: 720px; }
+.daekning { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid #1e3a8a; background: white; font-size: 14px; }
+.tom { font-weight: 600; }
+.omraade { margin-bottom: 10px; border-radius: 10px; background: white; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+.omraade summary { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.omraade summary::-webkit-details-marker { display: none; }
+.omraade-titel::before { content: "▸ "; }
+.omraade details[open] .omraade-titel::before { content: "▾ "; }
+.omraade-regel { color: #4b5563; font-size: 14px; }
+.kvittering { color: #6b7280; font-size: 14px; }
+.kvittering.kvitteret { color: #166534; font-weight: 600; }
+.varekort { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0 16px 16px; list-style: none; }
+.varekort li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; }
+.forslag { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding-top: 6px; border-top: 1px dashed #d1d5db; }
+.forslag .grund { color: #4b5563; font-size: 14px; }
+.forslag.manuel { color: #92400e; font-weight: 700; }
+.kvit-knapper { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
+.kvit-panel .kvit-knapper { padding: 4px 0 0; }
+.kvit-panel { display: flex; flex-direction: column; gap: 6px; margin: 0 16px 16px; padding: 12px; border: 1px solid #c7d2fe; border-radius: 8px; background: #eef2ff; }
+.kvit-panel label { font-weight: 600; }
+.kvit-panel select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #9ca3af; border-radius: 6px; background: white; font: inherit; font-size: 16px; }
+.kvit-panel p { margin: 0; }
+.kvit-info { margin: 0; padding: 0 16px 16px; }
+.kvit-info a { display: inline-flex; align-items: center; min-height: 44px; }
+button.knap { border: 0; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.knap.sekundaer { background: white; color: #1e3a8a; border: 1px solid #1e3a8a; }
+.knap.fare { background: #b91c1c; }
+.maerke-liste { background: #dcfce7; color: #14532d; }
+.omraade h2 { margin: 0; padding: 12px 16px 4px; font-size: 18px; }
+.grund-tekst { margin: 0; padding: 0 16px 8px; color: #4b5563; font-size: 14px; }
+.timervalg { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 12px; font-weight: 600; }
+.timervalg select { min-height: 44px; padding: 8px 10px; border: 1px solid #9ca3af; border-radius: 6px; background: white; font: inherit; font-size: 16px; font-weight: 400; }
+.kvit-panel input { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #9ca3af; border-radius: 6px; background: white; font: inherit; font-size: 16px; box-sizing: border-box; }
+.varekort .kvit-knapper, .varekort .kvit-panel { padding-left: 0; padding-right: 0; margin-left: 0; margin-right: 0; }
+.varekort .kvit-panel { padding: 12px; margin-top: 6px; margin-bottom: 0; }
+.status { font-weight: 700; }
+.status-afventer { color: #92400e; }
+.status-sat_ned { color: #1e3a8a; }
+.status-solgt { color: #14532d; }
+.status-kasseret { color: #7f1d1d; }
+.ingen-varer { margin: 0; padding: 0 16px 16px; color: #6b7280; font-size: 14px; }
+.knap { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 6px; background: #1e3a8a; color: white; text-decoration: none; }
+
+/* ---------- /regler ---------- */
+.timervalg input { min-height: 44px; padding: 8px 10px; border: 1px solid #9ca3af; border-radius: 6px; background: white; font: inherit; font-size: 16px; font-weight: 400; }
+.vis-dag { padding: 0 16px; }
+.vis-dag .timervalg { margin-top: 0; }
+.kort.genvurderinger { margin-bottom: 16px; }
+.genvurdering-status { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; padding: 0; list-style: none; }
+.daekning a { display: inline-flex; align-items: center; min-height: 44px; }
+.daekning p { margin: 0 0 4px; }
+.daekning p:last-child { margin-bottom: 0; }
+.kvit-panel label.afkryds { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.kvit-panel .afkryds input { width: 22px; min-height: 0; height: 22px; margin: 0; }
+.bestil { margin: 0 0 12px; }
+.bestil p { margin: 6px 0 0; font-size: 14px; }
+
+/* Telefon: 360 punkter uden vandret rulning (NFR-008). Brede tabeller ruller inde i kortet, ikke hele siden */
+.varer { overflow-x: auto; }
+.grafer > *, .kpier > * { min-width: 0; }
+@media (max-width: 600px) {
+  .side { padding: 12px; }
+  header h1 { font-size: 22px; }
+  .kpi > span:first-child { font-size: 22px; }
+  .filtre label, .filtre select, .filtre input { width: 100%; min-width: 0; }
+  .filtre select, .filtre input, .filtre button { min-height: 44px; font-size: 16px; }
+}

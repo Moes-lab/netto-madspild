@@ -5,7 +5,7 @@
   <connection class='federated'>
     <named-connections>
       <named-connection caption='localhost' name='postgres.netto'>
-        <connection authentication='username-password' class='postgres' dbname='netto' port='5434' server='localhost' sslmode='' username='netto' />
+        <connection authentication='username-password' class='postgres' dbname='netto' port='5434' server='localhost' sslmode='' username='dashboard_laeser' />
       </named-connection>
     </named-connections>
     <relation connection='postgres.netto' name='tableau_maalinger' table='[public].[tableau_maalinger]' type='table' />

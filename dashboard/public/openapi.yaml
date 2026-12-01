@@ -1,12 +1,19 @@
 openapi: 3.1.0
 info:
   title: Madspilds-radaren API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     REST-API til Madspilds-radaren. Målinger af nedsatte varer i tre Netto-butikker (postnummer 2450) kan kun læses:
     de kommer fra Salling Groups offentlige Food Waste API og ændres aldrig. API'ets egne data kan oprettes, ændres og
     slettes: kvitteringer for tjekkede områder (TO-BE-09), genvurderinger kl. 14 (TO-BE-10/11) og anmodninger om en måling.
-    Kører lokalt og har endnu ingen login. Alle tider er dansk tid.
+    Læsning er åben. Ændringer kræver login med rollen medarbejder eller souschef og gælder kun egen butik for kvitteringer
+    og genvurderinger. I drift kører API'et kun over HTTPS. Alle tider er dansk tid.
+
+    **Ændringslog**
+
+    > **1.1.0 (2026-11-29).** Breaking efter beslutning B15, fordi de lukker huller i HC-regler: K01 (intet forslag over 50 %),
+    > K02 (område skal være et af butikkens), K03 (ventetid fra seneste kald) og K04 (faste bemærkninger i stedet for
+    > `kommentar`). Nye felter og adresser: K05–K15. Se `specs/001-madspilds-radar/contracts/api-aendringer.md`.
 tags:
   - { name: Dashboard, description: Færdige tal til dashboardet }
   - { name: Butikker }
@@ -15,11 +22,13 @@ tags:
   - { name: Genvurderinger, description: Souschefens genvurdering kl. 14 (TO-BE-10 og 11) }
   - { name: Indsamlinger, description: Bed collectoren om en måling nu }
   - { name: Radar, description: "Beregninger oven på målingerne: dagens liste (TO-BE-02/03), anbefalet rabat (TO-BE-05), ikke-sælger (TO-BE-10) og skønnet salg" }
-  - { name: Login, description: "To roller: medarbejder (kvitteringer) og souschef (alt i egen butik). GET er åben; ændringer kræver login" }
+  - { name: Login, description: "To roller: medarbejder (kvitteringer) og souschef (alt i egen butik). GET er åben. Ændringer kræver login" }
   - { name: Rabatregler, description: Regel pr. varegruppe for hvornår og hvor meget der sættes ned (højst 50 %) }
 servers:
   - url: http://localhost:3001
     description: Lokal server (Docker Compose eller npm run start)
+  - url: https://drift-adresse.example
+    description: Drift (pladsholder, erstattes af den rigtige adresse). Kun HTTPS
 paths:
   /api/oversigt:
     get:
@@ -133,15 +142,18 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/NyKvittering" }
-            example: { butikId: "0a1b2c3d-0000-0000-0000-000000000000", omraade: "Mejeri, reol 3", rolle: morgenhold, kommentar: null }
-      description: "Kræver login som medarbejder eller souschef. Kun i egen butik."
+            example: { butikId: "0a1b2c3d-0000-0000-0000-000000000000", omraade: "Mejeri & køl", rolle: morgenhold, bemaerkning: null }
+      description: >-
+        Kræver login som medarbejder eller souschef. Kun i egen butik. `omraade` skal være et af butikkens områder fra
+        GET /api/omraader, ellers 400 med `felter.omraade` (K02). Fri tekst i `kommentar` giver 400 (K04). Er området
+        allerede kvitteret i dag, også når to kvitterer samtidig, svares 409 med hold, klokkeslæt og `Location` (K11).
       security: [{ bearer: [] }, { cookie: [] }]
       responses:
         "401": { $ref: "#/components/responses/IkkeLoggetInd" }
         "403": { $ref: "#/components/responses/Forbudt" }
         "201": { description: Oprettet, headers: { Location: { $ref: "#/components/headers/Location" } }, content: { application/json: { schema: { $ref: "#/components/schemas/Kvittering" } } } }
         "400": { $ref: "#/components/responses/Ugyldig" }
-        "409": { description: Området er allerede kvitteret i dag, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+        "409": { $ref: "#/components/responses/KvitteretKonflikt" }
         "415": { $ref: "#/components/responses/IkkeJson" }
   /api/kvitteringer/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
@@ -154,7 +166,7 @@ paths:
         "404": { $ref: "#/components/responses/IkkeFundet" }
     put:
       tags: [Kvitteringer]
-      summary: Erstat område, rolle og kommentar (alle felter skal med)
+      summary: Erstat område, rolle og bemærkning (alle felter skal med)
       operationId: erstatKvittering
       requestBody:
         required: true
@@ -162,12 +174,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [omraade, rolle, kommentar]
+              required: [omraade, rolle, bemaerkning]
               properties:
                 omraade: { type: string, maxLength: 100 }
                 rolle: { $ref: "#/components/schemas/Rolle" }
-                kommentar: { type: [string, "null"], maxLength: 300 }
-      description: "Kræver login som medarbejder eller souschef. Kun i egen butik."
+                bemaerkning: { $ref: "#/components/schemas/Bemaerkning" }
+                kommentar: { $ref: "#/components/schemas/KommentarUdgaaet" }
+      description: >-
+        Kræver login som medarbejder eller souschef. Kun i egen butik. Et nyt `omraade` skal være et af butikkens (K02).
+        Ret og Fortryd har ingen tidsgrænse, indtil O1 er afklaret (FR-013).
       security: [{ bearer: [] }, { cookie: [] }]
       responses:
         "401": { $ref: "#/components/responses/IkkeLoggetInd" }
@@ -175,7 +190,7 @@ paths:
         "200": { description: Opdateret, content: { application/json: { schema: { $ref: "#/components/schemas/Kvittering" } } } }
         "400": { $ref: "#/components/responses/Ugyldig" }
         "404": { $ref: "#/components/responses/IkkeFundet" }
-        "409": { description: Et andet område med samme navn er kvitteret i dag }
+        "409": { $ref: "#/components/responses/KvitteretKonflikt" }
         "415": { $ref: "#/components/responses/IkkeJson" }
     delete:
       tags: [Kvitteringer]
@@ -203,7 +218,10 @@ paths:
     post:
       tags: [Genvurderinger]
       summary: Sæt en nedsat vare på listen til genvurdering
-      description: "offerEan skal findes som nedsat vare i butikken. Kræver login som souschef. Kun i egen butik."
+      description: >-
+        Kræver login som souschef. Kun i egen butik (FR-019). offerEan skal være en gul etiket i butikkens seneste
+        vellykkede måling (400). Status er altid `afventer` ved oprettelse, og body tager ikke imod `status` (400).
+        `nyRabat` er valgfri: over 0 og højst 50 (HC-01). En dublet samme dag giver 409 med `eksisterende` og `Location` (K10).
       operationId: opretGenvurdering
       requestBody:
         required: true
@@ -215,15 +233,59 @@ paths:
               properties:
                 butikId: { type: string, minLength: 36, maxLength: 36 }
                 offerEan: { type: string, pattern: "^[0-9]{8,14}$" }
-                kommentar: { type: [string, "null"], maxLength: 300 }
+                nyRabat: { type: [number, "null"], exclusiveMinimum: 0, maximum: 50, description: Den nye rabat, som souschefen sætter (højst 50 %) }
+                bemaerkning: { $ref: "#/components/schemas/Bemaerkning" }
+                kommentar: { $ref: "#/components/schemas/KommentarUdgaaet" }
+            example: { butikId: "0a1b2c3d-0000-0000-0000-000000000000", offerEan: "5701234567890", nyRabat: 40, bemaerkning: null }
       security: [{ bearer: [] }, { cookie: [] }]
       responses:
         "401": { $ref: "#/components/responses/IkkeLoggetInd" }
         "403": { $ref: "#/components/responses/Forbudt" }
-        "201": { description: Oprettet, headers: { Location: { $ref: "#/components/headers/Location" } }, content: { application/json: { schema: { $ref: "#/components/schemas/Genvurdering" } } } }
+        "201": { description: Oprettet med status afventer, headers: { Location: { $ref: "#/components/headers/Location" } }, content: { application/json: { schema: { $ref: "#/components/schemas/Genvurdering" } } } }
         "400": { $ref: "#/components/responses/Ugyldig" }
-        "409": { description: Varen er allerede på listen i dag }
+        "409":
+          description: Varen står allerede på genvurderingslisten i dag. Location peger på den eksisterende (K10)
+          headers: { Location: { $ref: "#/components/headers/Location" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FejlKonflikt" }
+              example: { fejl: "Varen står allerede på genvurderingslisten i dag.", eksisterende: { id: 42, status: afventer } }
         "415": { $ref: "#/components/responses/IkkeJson" }
+  /api/genvurderinger/opsummering:
+    get:
+      tags: [Genvurderinger]
+      summary: Antal genvurderinger pr. status for én butik og periode (K09)
+      description: "FR-020, SC-007. Åben for alle. Adressen er statisk og går forud for `/api/genvurderinger/{id}`. Standardperioden er de seneste 14 dage (i dag og 13 dage tilbage). `andelSolgt` er solgt divideret med solgt plus kasseret i procent med én decimal, eller `null` uden kendt udfald. Afventer og sat ned tælles for sig. Andre metoder giver 405."
+      operationId: opsummerGenvurderinger
+      parameters:
+        - { name: butikId, in: query, required: true, schema: { type: string, minLength: 36, maxLength: 36 } }
+        - { name: fra, in: query, description: "Standard: til minus 13 dage", schema: { type: string, format: date } }
+        - { name: til, in: query, description: "Standard: i dag (dansk tid). fra skal være før eller lig til", schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Opsummeringen
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [butikId, fra, til, antal, andelSolgt]
+                properties:
+                  butikId: { type: string }
+                  fra: { type: string, format: date }
+                  til: { type: string, format: date }
+                  antal:
+                    type: object
+                    required: [afventer, sat_ned, solgt, kasseret]
+                    properties:
+                      afventer: { type: integer }
+                      sat_ned: { type: integer }
+                      solgt: { type: integer }
+                      kasseret: { type: integer }
+                  andelSolgt: { type: [number, "null"] }
+              example: { butikId: "00000000-0000-0000-0000-000000000001", fra: "2026-11-16", til: "2026-11-29", antal: { afventer: 2, sat_ned: 3, solgt: 6, kasseret: 2 }, andelSolgt: 75.0 }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+        "503": { $ref: "#/components/responses/DbFejl" }
   /api/genvurderinger/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -235,7 +297,7 @@ paths:
         "404": { $ref: "#/components/responses/IkkeFundet" }
     patch:
       tags: [Genvurderinger]
-      summary: Ret en del (status, nyRabat og/eller kommentar)
+      summary: Ret en del (status, nyRabat og/eller bemaerkning)
       operationId: retGenvurdering
       requestBody:
         required: true
@@ -254,7 +316,7 @@ paths:
         "415": { $ref: "#/components/responses/IkkeJson" }
     put:
       tags: [Genvurderinger]
-      summary: Erstat status, nyRabat og kommentar (alle felter skal med)
+      summary: Erstat status, nyRabat og bemaerkning (alle felter skal med)
       operationId: erstatGenvurdering
       requestBody:
         required: true
@@ -263,7 +325,7 @@ paths:
             schema:
               allOf:
                 - { $ref: "#/components/schemas/GenvurderingAendring" }
-                - { required: [status, nyRabat, kommentar] }
+                - { required: [status, nyRabat, bemaerkning] }
       description: "Kræver login som souschef. Kun i egen butik."
       security: [{ bearer: [] }, { cookie: [] }]
       responses:
@@ -294,18 +356,24 @@ paths:
     post:
       tags: [Indsamlinger]
       summary: Bed collectoren om en måling nu
-      description: Svarer 202, fordi målingen laves af collectoren inden for ca. 20 sekunder. Følg status på Location-adressen. Højst én ekstra måling pr. 15 minutter (API-kvoten).
+      description: >-
+        Kun souschefen. Svarer 202, fordi målingen laves af collectoren inden for ca. 20 sekunder. Følg status på Location-adressen.
+        Ventetiden er 15 minutter fra seneste kald til Salling, uanset om det var planlagt eller bestilt, og om det lykkedes (K03, HC-08).
+        Uden kald regnes den fra seneste måling. To samtidige bestillinger giver én 202 og én 409.
       operationId: opretIndsamling
       security: [{ bearer: [] }, { cookie: [] }]
       responses:
         "401": { $ref: "#/components/responses/IkkeLoggetInd" }
         "403": { $ref: "#/components/responses/Forbudt" }
         "202": { description: Modtaget, headers: { Location: { $ref: "#/components/headers/Location" } }, content: { application/json: { schema: { $ref: "#/components/schemas/Indsamling" } } } }
-        "409": { description: Der venter allerede en indsamling (Location peger på den), content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+        "409": { description: Der venter allerede en måling (Location peger på den), content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
         "429":
-          description: For tidligt. Seneste måling er under 15 minutter gammel
-          headers: { Retry-After: { description: Sekunder til næste forsøg, schema: { type: integer } } }
-          content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } }
+          description: For tidligt. Seneste kald til Salling, også et fejlet, er under 15 minutter gammelt
+          headers: { Retry-After: { description: Sekunder til næste mulige bestilling, schema: { type: integer } } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FejlForTidlig" }
+              example: { fejl: "Tallene er 70 minutter gamle. Du kan bestille igen om 5 minutter.", dataAlderMinutter: 70, kanBestillesOmMinutter: 5 }
   /api/indsamlinger/{id}:
     get:
       tags: [Indsamlinger]
@@ -319,7 +387,13 @@ paths:
     get:
       tags: [Radar]
       summary: Dagens liste til morgenholdet, delt på områder (TO-BE-02 og 03)
-      description: Nedsatte varer fra seneste måling, hvis tilbud slutter inden for regelens antal dage. Viser om området er kvitteret. Kun varer, der allerede er sat ned, kan ses i Salling Groups API.
+      description: >-
+        Nedsatte varer fra seneste vellykkede måling for hele postnummeret, hvis tilbud slutter inden for regelens antal dage
+        (FR-002). Har butikken 0 nedsatte varer i den måling, er listen tom, også selv om en ældre måling havde varer.
+        Alle butikkens områder står der, også med 0 varer: områder med varer først (flest øverst), så områder uden varer,
+        og Ukendt (vises "Uden kategori") altid sidst. status, maalt og foraeldet er som i GET /api/datastatus, så
+        "ingen data endnu" (status ingen_data, maalt null) kan skelnes fra en måling uden relevante varer (FR-034).
+        note fortæller listens dækning (FR-003).
       operationId: hentDagensListe
       parameters:
         - { name: butik, in: query, required: true, description: Butikkens navn, schema: { type: string } }
@@ -328,6 +402,28 @@ paths:
         "200": { description: Listen, content: { application/json: { schema: { $ref: "#/components/schemas/DagensListe" } } } }
         "400": { $ref: "#/components/responses/Ugyldig" }
         "404": { $ref: "#/components/responses/IkkeFundet" }
+        "503": { $ref: "#/components/responses/DbFejl" }
+  /api/omraader:
+    get:
+      tags: [Radar]
+      summary: Butikkens områder (K07)
+      description: "Varegrupper, butikken har haft nedsatte varer i fra og med dags dato minus 6 dage (dansk tid), plus Ukendt, der vises som \"Uden kategori\". En kvittering skal gælde et af disse områder (K02)."
+      operationId: hentOmraader
+      parameters:
+        - { name: butik, in: query, required: true, description: Butikkens navn, schema: { type: string } }
+      responses:
+        "200": { description: Områderne, content: { application/json: { schema: { $ref: "#/components/schemas/Omraader" } } } }
+        "400": { $ref: "#/components/responses/Ugyldig" }
+        "404": { $ref: "#/components/responses/IkkeFundet" }
+        "503": { $ref: "#/components/responses/DbFejl" }
+  /api/datastatus:
+    get:
+      tags: [Radar]
+      summary: Hvor gamle tallene er, seneste kald og ventetid (K08)
+      description: "Én måling dækker alle butikker. Kl. 07:00-22:59 er tallene forældede, når seneste vellykkede måling er over 120 minutter gammel. Ventetiden regnes fra seneste kald til Salling, også et fejlet."
+      operationId: hentDatastatus
+      responses:
+        "200": { description: Status, content: { application/json: { schema: { $ref: "#/components/schemas/Datastatus" } } } }
         "503": { $ref: "#/components/responses/DbFejl" }
   /api/ikke-saelger:
     get:
@@ -339,25 +435,52 @@ paths:
         - { $ref: "#/components/parameters/Timer" }
       responses:
         "200":
-          description: Varer, hvor antallet ikke er faldet i mindst `timer` timer
-          content: { application/json: { schema: { type: object, properties: { timer: { type: integer }, antal: { type: integer }, varer: { type: array, items: { $ref: "#/components/schemas/IkkeSaelger" } } } } } }
+          description: >-
+            Varer i seneste vellykkede måling, hvor antallet er det samme eller højere end ved sammenligningsmålingen
+            (varens nyeste måling mindst `timer` timer før; præcis `timer` timer tæller med). Varer uden en
+            sammenligningsmåling (for få målinger) står ikke her (FR-015)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok, foraeldet, ingen_data], description: Som i GET /api/datastatus }
+                  maalt: { type: [string, "null"], description: Seneste vellykkede måling (dansk tid), example: "2026-11-30T14:00" }
+                  foraeldet: { type: boolean }
+                  timer: { type: integer }
+                  antal: { type: integer }
+                  varer: { type: array, items: { $ref: "#/components/schemas/IkkeSaelger" } }
         "400": { $ref: "#/components/responses/Ugyldig" }
         "503": { $ref: "#/components/responses/DbFejl" }
   /api/anbefalinger:
     get:
       tags: [Radar]
       summary: Anbefalet rabat pr. vare ud fra rabatreglerne (TO-BE-05)
-      description: "Sælger ikke: +15 procentpoint op til regelens loft. Under startrabatten: op til startrabatten. Ellers behold."
+      description: >-
+        Første regel, der passer, gælder (FR-005–FR-008). Over 50 % eller uden rabat: intet forslag (`anbefaletRabat` null),
+        "manuel vurdering". Sælger ikke: den nuværende rabat ved eller over loftet ("ved loftet"), ellers +15 procentpoint
+        op til loftet. Under startrabatten: startrabatten. Ellers behold. Forslaget er aldrig over 50 % og aldrig under den
+        nuværende rabat. Uden en måling mindst `timer` timer før nævner grunden "for få målinger til at se salget".
       operationId: hentAnbefalinger
       parameters:
         - { $ref: "#/components/parameters/ButikNavn" }
         - { $ref: "#/components/parameters/Timer" }
         - { name: vare, in: query, description: Offer EAN (den gule etiket), schema: { type: string, pattern: "^[0-9]{8,14}$" } }
-        - { name: handling, in: query, schema: { type: string, enum: ["sæt ned", "ved loftet", "behold"] } }
+        - { name: handling, in: query, schema: { $ref: "#/components/schemas/Handling" } }
       responses:
         "200":
-          description: Anbefalingerne, de vigtigste først
-          content: { application/json: { schema: { type: object, properties: { timer: { type: integer }, antal: { type: integer }, anbefalinger: { type: array, items: { $ref: "#/components/schemas/Anbefaling" } } } } } }
+          description: Anbefalingerne, de vigtigste først (sæt ned, ved loftet, manuel vurdering, behold), derefter nærmeste dato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok, foraeldet, ingen_data], description: Som i GET /api/datastatus }
+                  maalt: { type: [string, "null"], description: Seneste vellykkede måling (dansk tid), example: "2026-11-30T07:00" }
+                  foraeldet: { type: boolean }
+                  timer: { type: integer }
+                  antal: { type: integer }
+                  anbefalinger: { type: array, items: { $ref: "#/components/schemas/Anbefaling" } }
         "400": { $ref: "#/components/responses/Ugyldig" }
         "404": { $ref: "#/components/responses/IkkeFundet" }
         "503": { $ref: "#/components/responses/DbFejl" }
@@ -365,7 +488,7 @@ paths:
     get:
       tags: [Radar]
       summary: Skønnet salg pr. kategori eller vare
-      description: Summen af alle fald i antal mellem to målinger af samme tilbud. Et skøn, fordi et fald også kan være kassation eller flytning.
+      description: "Skøn (FR-028), fordi et fald også kan være kassation eller flytning. Pr. gul etiket: `skoennetSolgt` er summen af alle fald i antal mellem to målinger af etiketten i træk (stigninger tæller ikke), `antal` er etikettens højeste antal i perioden, og `andelSolgt` er skoennetSolgt / antal i procent med én decimal (`null`, når antal er 0). En etiket, der er i én måling og ikke i den næste, tælles som forsvundet og ikke som solgt. Pr. kategori er `forsvundet` antal gange, en etiket forsvandt; pr. vare er den sand, hvis etiketten forsvandt mindst én gang."
       operationId: hentSalg
       parameters:
         - { name: gruppe, in: query, schema: { type: string, enum: [kategori, vare], default: kategori } }
@@ -375,7 +498,26 @@ paths:
         - { name: til, in: query, schema: { type: string, format: date } }
         - { name: antal, in: query, description: Kun ved gruppe=vare, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
       responses:
-        "200": { description: Skønnet salg, content: { application/json: { schema: { type: object, properties: { gruppe: { type: string }, note: { type: string }, data: { type: array, items: { type: object } } } } } } }
+        "200":
+          description: Skønnet salg
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gruppe: { type: string, enum: [kategori, vare] }
+                  note: { type: string }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      description: "gruppe=kategori: kategori, tilbud, antal, skoennetSolgt, andelSolgt, gnsRabat og forsvundet (heltal). gruppe=vare: butik, offerEan, vare, kategori, maalinger, foerst, sidst, antal, skoennetSolgt, andelSolgt, gnsRabat og forsvundet (boolean)"
+                      properties:
+                        kategori: { type: string }
+                        antal: { type: number, description: Nævneren. Summen af hver etikets højeste antal }
+                        skoennetSolgt: { type: number, description: Skøn. Summen af fald }
+                        andelSolgt: { type: [number, "null"], description: "Skøn i procent. null, når nævneren er 0" }
+                        forsvundet: { type: [integer, boolean] }
         "400": { $ref: "#/components/responses/Ugyldig" }
         "503": { $ref: "#/components/responses/DbFejl" }
   /api/rabatregler:
@@ -401,7 +543,7 @@ paths:
       summary: Opret eller erstat en regel
       operationId: gemRabatregel
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NyRabatregel" } } } }
-      description: "Kræver login som souschef."
+      description: "Kræver login som souschef. En regel gælder varegruppen i alle butikker og bruges, næste gang listerne vises. Gemte kvitteringer og genvurderinger ændres ikke. 400 har fejlen ved hvert forkert felt i `felter`: loft eller startrabat over 50, startrabat over loftet, dage uden for 1–7, og Standard med `aktiv: false` eller `pilot: true` (K12)."
       security: [{ bearer: [] }, { cookie: [] }]
       responses:
         "401": { $ref: "#/components/responses/IkkeLoggetInd" }
@@ -426,7 +568,7 @@ paths:
     post:
       tags: [Login]
       summary: Log ind og få et token (gælder 8 timer)
-      description: "Token sendes som Authorization: Bearer <token> eller via cookien radar_session (HttpOnly, SameSite=Strict). Højst 5 forkerte forsøg pr. brugernavn pr. 15 minutter."
+      description: "Token sendes som Authorization: Bearer <token> eller via cookien radar_session (HttpOnly, SameSite=Strict, og Secure bag HTTPS eller med COOKIE_SECURE=1). Højst 5 forkerte forsøg pr. brugernavn pr. 15 minutter. Spærringen ligger i databasen og holder efter en genstart (HC-09). En deaktiveret bruger får samme 401 som en forkert adgangskode (K15)."
       operationId: login
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [brugernavn, adgangskode], properties: { brugernavn: { type: string }, adgangskode: { type: string, format: password } } } } } }
       responses:
@@ -434,7 +576,16 @@ paths:
         "400": { $ref: "#/components/responses/Ugyldig" }
         "401": { description: Forkert brugernavn eller adgangskode, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
         "415": { $ref: "#/components/responses/IkkeJson" }
-        "429": { description: For mange forkerte forsøg, headers: { Retry-After: { schema: { type: integer } } }, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+        "429":
+          description: For mange forkerte forsøg, også med den rigtige adgangskode (K14)
+          headers: { Retry-After: { description: Sekunder til vinduets slutning, schema: { type: integer } } }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Fejl" }
+                  - { type: object, required: [ventMinutter], properties: { ventMinutter: { type: integer, minimum: 1, maximum: 15, description: Minutter rundet op } } }
+              example: { fejl: "For mange forkerte forsøg. Prøv igen om 12 minutter.", ventMinutter: 12 }
   /api/logout:
     post:
       tags: [Login]
@@ -466,9 +617,16 @@ components:
     Ugyldig: { description: Ugyldigt input. felter viser hvad der er galt, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
     IkkeFundet: { description: Findes ikke, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
     IkkeJson: { description: Body er ikke JSON (Content-Type skal være application/json), content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
-    IkkeLoggetInd: { description: Ikke logget ind (eller token er ugyldigt/udløbet), headers: { WWW-Authenticate: { schema: { type: string } } }, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+    IkkeLoggetInd: { description: "Ikke logget ind, token er ugyldigt eller udløbet, eller brugeren er deaktiveret (K15: \"Brugeren er deaktiveret. Kontakt administratoren.\")", headers: { WWW-Authenticate: { schema: { type: string } } }, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
     Forbudt: { description: Rollen eller butikken må ikke dette, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
     DbFejl: { description: Databasen svarer ikke, content: { application/json: { schema: { $ref: "#/components/schemas/Fejl" } } } }
+    KvitteretKonflikt:
+      description: Området er allerede kvitteret den dag. Location peger på den eksisterende kvittering (K11, FR-011)
+      headers: { Location: { $ref: "#/components/headers/Location" } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/FejlKonflikt" }
+          example: { fejl: "Området er allerede kvitteret i dag kl. 07:42 af Morgenhold.", eksisterende: { id: 17, rolle: morgenhold, kl: "07:42" } }
   schemas:
     Fejl:
       type: object
@@ -476,6 +634,23 @@ components:
       properties:
         fejl: { type: string }
         felter: { type: object, additionalProperties: { type: string }, description: Felt og forklaring }
+    FejlForTidlig:
+      description: 429 fra POST /api/indsamlinger med begge tider (K03, NFR-003)
+      allOf:
+        - { $ref: "#/components/schemas/Fejl" }
+        - type: object
+          required: [dataAlderMinutter, kanBestillesOmMinutter]
+          properties:
+            dataAlderMinutter: { type: [integer, "null"], description: Minutter siden seneste vellykkede måling. null uden målinger }
+            kanBestillesOmMinutter: { type: integer, minimum: 1, maximum: 15, description: Minutter til næste mulige bestilling, regnet fra seneste kald }
+    FejlKonflikt:
+      description: Fejl plus den eksisterende række, som 409 handler om (K10, K11)
+      allOf:
+        - { $ref: "#/components/schemas/Fejl" }
+        - type: object
+          required: [eksisterende]
+          properties:
+            eksisterende: { type: object, description: "Kvittering: id, rolle og kl. Genvurdering: id og status" }
     Rolle: { type: string, enum: [morgenhold, aftenhold, souschef, butikschef], description: En rolle, aldrig et navn }
     Status: { type: string, enum: [afventer, sat_ned, solgt, kasseret] }
     Butik:
@@ -504,12 +679,23 @@ components:
         butikId: { type: string, minLength: 36, maxLength: 36 }
         omraade: { type: string, minLength: 1, maxLength: 100 }
         rolle: { $ref: "#/components/schemas/Rolle" }
-        kommentar: { type: [string, "null"], maxLength: 300 }
+        bemaerkning: { $ref: "#/components/schemas/Bemaerkning" }
+        kommentar: { $ref: "#/components/schemas/KommentarUdgaaet" }
+    Bemaerkning:
+      type: [string, "null"]
+      enum: [udsolgt, flyttet, beskadiget, andet, null]
+      description: En fast bemærkning eller null. Fri tekst er ikke tilladt (K04, HC-10)
+    KommentarUdgaaet:
+      type: "null"
+      deprecated: true
+      description: "Udgået i 1.1.0 (K04). Kun null accepteres og ignoreres. Tekst giver 400 med felter.kommentar: \"Fri tekst er ikke tilladt. Vælg en bemærkning\""
     Kvittering:
-      allOf:
-        - { $ref: "#/components/schemas/NyKvittering" }
-        - type: object
-          properties:
+      type: object
+      properties:
+            butikId: { type: string }
+            omraade: { type: string }
+            rolle: { $ref: "#/components/schemas/Rolle" }
+            bemaerkning: { $ref: "#/components/schemas/Bemaerkning" }
             id: { type: integer }
             butik: { type: string }
             dato: { type: string, format: date }
@@ -519,7 +705,8 @@ components:
       properties:
         status: { $ref: "#/components/schemas/Status" }
         nyRabat: { type: [number, "null"], exclusiveMinimum: 0, maximum: 50, description: Højst 50 % (butikkens regel) }
-        kommentar: { type: [string, "null"], maxLength: 300 }
+        bemaerkning: { $ref: "#/components/schemas/Bemaerkning" }
+        kommentar: { $ref: "#/components/schemas/KommentarUdgaaet" }
     Genvurdering:
       type: object
       properties:
@@ -532,7 +719,7 @@ components:
         dato: { type: string, format: date }
         status: { $ref: "#/components/schemas/Status" }
         nyRabat: { type: [number, "null"] }
-        kommentar: { type: [string, "null"] }
+        bemaerkning: { $ref: "#/components/schemas/Bemaerkning" }
         opdateret: { type: string }
     Indsamling:
       type: object
@@ -559,6 +746,7 @@ components:
           type: object
           properties:
             maalinger: { type: integer, description: Antal målinger i udvalget }
+            etiketter: { type: integer, description: Forskellige gule etiketter i udvalget (K13) }
             seneste: { type: [string, "null"], description: "Seneste måling, DD/MM TT:MM", example: "27/11 19:00" }
             senesteAntal: { type: integer, description: Nedsatte varer i seneste måling }
             gnsRabat: { type: [number, "null"], description: Gennemsnitlig rabat i procent }
@@ -583,15 +771,17 @@ components:
             type: object
             properties:
               kategori: { type: string }
-              antal: { type: integer }
+              antal: { type: integer, description: Antal målinger (rækker) i udvalget }
+              etiketter: { type: integer, description: "Nedsatte varer: antal forskellige gule etiketter (butik + etiket) i udvalget (K13)" }
               gnsRabat: { type: number }
         niveauer:
           type: array
+          description: "Rabatniveauerne. Værdierne ændres ikke (Tableau og filtrene bruger dem). Grænser: Under 30 % er rabat < 30, 30-49 % er 30 ≤ rabat < 50, og 50 % og mere er rabat ≥ 50 (R17)"
           items: { type: string }
           example: ["Under 30 %", "30-49 %", "50 % og mere"]
         rabatNiveau:
           type: array
-          description: Antal pr. rabatniveau pr. kategori (niveauets navn er nøglen)
+          description: Antal målinger (rækker, som i Tableau) pr. rabatniveau pr. kategori (niveauets navn er nøglen)
           items:
             type: object
             properties:
@@ -627,16 +817,19 @@ components:
         dageFoer: { type: integer, minimum: 1, maximum: 7, description: Antal dage før udløb varen kommer på listen }
         startRabat: { type: number, exclusiveMinimum: 0, maximum: 50 }
         maksRabat: { type: number, exclusiveMinimum: 0, maximum: 50 }
-        aktiv: { type: boolean }
-        opdateret: { type: string }
+        aktiv: { type: boolean, description: Standard er altid aktiv }
+        pilot: { type: boolean, description: "Reglen er en pilot (K12). Standard er aldrig en pilot" }
+        opdateret: { type: string, description: "Senest ændret, ÅÅÅÅ-MM-DDTTT:MM (dansk tid)" }
     NyRabatregel:
       type: object
+      description: "PUT erstatter hele reglen. Felter, der ikke sendes, får standardværdien."
       required: [dageFoer, startRabat, maksRabat]
       properties:
         dageFoer: { type: integer, minimum: 1, maximum: 7 }
-        startRabat: { type: number, exclusiveMinimum: 0, maximum: 50 }
-        maksRabat: { type: number, exclusiveMinimum: 0, maximum: 50, description: Mindst startRabat }
-        aktiv: { type: boolean, default: true }
+        startRabat: { type: number, exclusiveMinimum: 0, maximum: 50, description: Højst lig maksRabat }
+        maksRabat: { type: number, exclusiveMinimum: 0, maximum: 50, description: Loftet. Mindst startRabat }
+        aktiv: { type: boolean, default: true, description: "false giver 400 for Standard" }
+        pilot: { type: boolean, default: false, description: "true giver 400 for Standard (K12)" }
     IkkeSaelger:
       type: object
       properties:
@@ -644,14 +837,28 @@ components:
         offerEan: { type: string }
         vare: { type: string }
         kategori: { type: string }
-        rabat: { type: number }
+        rabat: { type: [number, "null"] }
         antal: { type: number }
         antalFoer: { type: number }
-        siden: { type: string }
+        siden: { type: string, description: Tidspunktet for sammenligningsmålingen (dansk tid) }
         tilbudSlut: { type: string }
-        anbefaletRabat: { type: number }
+        anbefaletRabat: { type: [number, "null"], maximum: 50, description: null over 50 % (K01) }
+        handling: { $ref: "#/components/schemas/Handling" }
+        grund: { type: string }
         regel: { type: string }
+        pilot: { type: boolean, description: Den gældende regel er en pilot (FR-025) }
         paaListen: { type: boolean, description: Er allerede sat på dagens genvurdering }
+    Handling:
+      type: string
+      enum: ["sæt ned", "ved loftet", "behold", "manuel vurdering"]
+    Forslag:
+      type: object
+      description: Resultatet af anbefal() for én vare. Et skøn, som medarbejderen altid godkender (FR-009)
+      required: [anbefaletRabat, handling, grund]
+      properties:
+        anbefaletRabat: { type: [number, "null"], maximum: 50, description: Aldrig under den målte rabat. null over 50 % eller uden rabat (K01) }
+        handling: { $ref: "#/components/schemas/Handling" }
+        grund: { type: string, example: "Antallet er ikke faldet i 3 timer" }
     Anbefaling:
       type: object
       properties:
@@ -659,31 +866,99 @@ components:
         offerEan: { type: string }
         vare: { type: string }
         kategori: { type: string }
-        rabat: { type: number }
+        rabat: { type: [number, "null"] }
         antal: { type: number }
         tilbudSlut: { type: string }
         regel: { type: string }
         startRabat: { type: number }
         maksRabat: { type: number }
-        anbefaletRabat: { type: number }
-        handling: { type: string, enum: ["sæt ned", "ved loftet", "behold"] }
+        pilot: { type: boolean, description: Den gældende regel er en pilot (FR-025) }
+        anbefaletRabat: { type: [number, "null"], maximum: 50, description: null over 50 % eller uden rabat (K01) }
+        handling: { $ref: "#/components/schemas/Handling" }
         grund: { type: string }
+    Regel:
+      type: object
+      description: Den regel, der gælder for området. Varegruppens egen, hvis den er slået til, ellers Standard (FR-022)
+      properties:
+        kategori: { type: string, example: "Mejeri & køl" }
+        dageFoer: { type: integer, example: 1 }
+        startRabat: { type: number, example: 25 }
+        maksRabat: { type: number, example: 50 }
+        pilot: { type: boolean, description: true for en pilotregel, der er slået til (FR-025) }
     DagensListe:
+      type: object
+      required: [butik, butikId, dato, status, maalt, foraeldet, antalVarer, note, omraader]
+      properties:
+        butik: { type: string }
+        butikId: { type: string, description: Butikkens id, som POST /api/kvitteringer skal bruge }
+        dato: { type: string, format: date }
+        status: { type: string, enum: [ok, foraeldet, ingen_data], description: Som i GET /api/datastatus }
+        maalt: { type: [string, "null"], description: Seneste vellykkede måling, som listen bygger på (dansk tid), example: "2026-11-30T07:00" }
+        foraeldet: { type: boolean }
+        antalVarer: { type: integer }
+        note: { type: string, example: "Listen viser kun varer med gul etiket. Varer uden gul etiket tjekkes og kasseres som i dag." }
+        omraader:
+          type: array
+          items:
+            type: object
+            required: [omraade, navn, dageFoer, antal, regel, kvitteret, varer]
+            properties:
+              omraade: { type: string, description: Værdien i data og API, fx Ukendt }
+              navn: { type: string, description: Visningsnavnet, fx Uden kategori }
+              dageFoer: { type: integer }
+              antal: { type: integer, description: Antal varer på listen i området }
+              regel: { $ref: "#/components/schemas/Regel" }
+              kvitteret:
+                type: [object, "null"]
+                properties:
+                  id: { type: integer }
+                  rolle: { $ref: "#/components/schemas/Rolle" }
+                  kl: { type: string, example: "07:42" }
+                  bemaerkning: { $ref: "#/components/schemas/Bemaerkning" }
+              varer:
+                type: array
+                description: Nærmeste dato først
+                items:
+                  type: object
+                  properties:
+                    offerEan: { type: string }
+                    vare: { type: string }
+                    prisEfter: { type: number, description: Den nye pris (FR-004), example: 9.75 }
+                    rabat: { type: [number, "null"], description: Den målte rabat, vist uændret }
+                    antal: { type: number }
+                    tilbudSlut: { type: string, example: "2026-11-30T23:59" }
+                    anbefaling: { $ref: "#/components/schemas/Forslag" }
+    Omraader:
       type: object
       properties:
         butik: { type: string }
-        dato: { type: string, format: date }
-        antalVarer: { type: integer }
-        note: { type: string }
+        butikId: { type: string }
         omraader:
           type: array
           items:
             type: object
             properties:
-              omraade: { type: string }
-              dageFoer: { type: integer }
-              kvitteret: { type: [object, "null"], properties: { rolle: { $ref: "#/components/schemas/Rolle" }, kl: { type: string } } }
-              varer: { type: array, items: { type: object, properties: { offerEan: { type: string }, vare: { type: string }, rabat: { type: number }, antal: { type: number }, tilbudSlut: { type: string } } } }
+              omraade: { type: string, description: Værdien i data og API, fx Ukendt }
+              navn: { type: string, description: Visningsnavnet, fx Uden kategori }
+      example:
+        butik: Netto (eksempel)
+        butikId: 00000000-0000-0000-0000-000000000001
+        omraader: [{ omraade: "Mejeri & køl", navn: "Mejeri & køl" }, { omraade: Ukendt, navn: Uden kategori }]
+    Datastatus:
+      type: object
+      required: [status, senesteMaaling, dataAlderMinutter, foraeldet, senesteKald, kanBestillesOmMinutter]
+      properties:
+        status: { type: string, enum: [ok, foraeldet, ingen_data] }
+        senesteMaaling: { type: [string, "null"], description: Seneste vellykkede måling (dansk tid), example: "2026-11-29T09:00" }
+        dataAlderMinutter: { type: [integer, "null"], description: Hvor gamle de viste tal er }
+        foraeldet: { type: boolean }
+        senesteKald:
+          type: [object, "null"]
+          properties:
+            tidspunkt: { type: string, example: "2026-11-29T11:00" }
+            art: { type: string, enum: [planlagt, manuel] }
+            resultat: { type: string, enum: [koerer, ok, fejl] }
+        kanBestillesOmMinutter: { type: integer, minimum: 0, maximum: 15, description: 0 betyder, at der kan bestilles nu }
     Bruger:
       type: object
       properties:

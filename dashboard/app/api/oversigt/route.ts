@@ -1,5 +1,7 @@
 // REST-endpoint: GET /api/oversigt?butik=…&kategori=…&fra=ÅÅÅÅ-MM-DD&til=ÅÅÅÅ-MM-DD
 // Giver de samme tal som dashboardet som JSON. Alle filtre er valgfrie.
+// K13: kategorier[].etiketter er forskellige gule etiketter, kategorier[].antal er målinger. rabatNiveau tæller målinger
+// med grænserne rabat < 30, 30 ≤ rabat < 50 og rabat ≥ 50 (R17).
 import { NextResponse, type NextRequest } from "next/server";
 import { hentDashboard, hentValg, rensFilter } from "@/lib/data";
 
