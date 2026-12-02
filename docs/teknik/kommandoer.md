@@ -52,14 +52,15 @@ Kør i projektmappen. Kræver to filer, der ikke er i Git: `postgres-drizzle/.en
 
 Dashboard: <http://localhost:3001> · API-dokumentation: <http://localhost:3001/api-docs>
 
-## PostgreSQL med Drizzle (udvikling)
+## PostgreSQL og Drizzle
 
 Kør kommandoerne i mappen `postgres-drizzle/`. I PowerShell skrives `npm.cmd` i stedet for `npm`.
+
+Collectoren opretter og opdaterer skemaet med SQL-filerne i `postgres-drizzle/sql/`. Brug ikke `npm run db:push`, da Drizzle ikke håndterer alle views, triggere og rettigheder. Se [Drift](drift.md) for skemaændringer og backup.
 
 | Hvad | Kommando |
 |---|---|
 | Start databasen | `docker compose up -d` |
-| Send skemaet til databasen | `npm run db:push` |
 | Indlæs alle målinger fra `data/` | `npm run seed` |
 | Se data i browseren | `npm run db:studio` |
 | Tjek forbindelsen og se den rigtige fejl | `node test-db.mjs` |

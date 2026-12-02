@@ -534,8 +534,8 @@ US1, US3 og US6–US10 har ingen `[P]`-opgaver, fordi testene ligger i én fil, 
 
 ## Phase 15: Convergence
 
-- [ ] T113 Fjern vejledningen om `npm run db:push` i `README.md` (linje 88), `postgres-drizzle/README.md` og `docs/teknik/kommandoer.md`, og henvis i stedet til collectorens SQL-filer og [drift.md](../../docs/teknik/drift.md), per plan: G14 og Constitution VIII (contradicts)
+- [X] T113 Fjern vejledningen om `npm run db:push` i `README.md` (linje 88), `postgres-drizzle/README.md` og `docs/teknik/kommandoer.md`, og henvis i stedet til collectorens SQL-filer og [drift.md](../../docs/teknik/drift.md), per plan: G14 og Constitution VIII (contradicts)
 - [ ] T114 Opret `souschef-9002` i butik B med `opret-bruger.mjs`, sæt `TEST_SOUSCHEF2_ADGANGSKODE` og `TEST_DATABASE_URL` i `dashboard/.env.local`, og kør `npm test` uden ekstra preload, så HC-06-testen og "DB:"-testene kører i API-pakken. Skriv resultatet i `docs/teknik/testplan.md`, per Constitution VI og HC-06 (partial)
 - [ ] T115 Mål NFR-004 på en telefon over mobilnet i butikken (20 visninger af `/liste`, `/kl14` og `/`), og skriv tallene i `docs/teknik/testplan.md`, per NFR-004 (partial)
 - [ ] T116 Mål NFR-002 over en hel uge, hvor collectoren kører hele tiden (SQL over `api_kald` efter quickstart §8), og skriv resultatet i `docs/teknik/testplan.md`, per NFR-002 (partial)
-- [ ] T117 Fjern den gamle kladde `specs/001-madspilds-radar/tasks.tidligere-udkast.md` fra repoet (`git rm`), per plan: projektstruktur (unrequested)
+- [X] T117 Fjern den gamle kladde `specs/001-madspilds-radar/tasks.tidligere-udkast.md` fra repoet (`git rm`), per plan: projektstruktur (unrequested)

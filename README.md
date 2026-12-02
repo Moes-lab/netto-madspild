@@ -78,18 +78,9 @@ docker compose up -d --build
 
 Det starter databasen (`netto-postgres`), collectoren (`netto-collector`, henter data hver time kl. 7–22) og dashboardet (`netto-web`) på <http://localhost:3001>. API-dokumentation: <http://localhost:3001/api-docs>. Kræver `postgres-drizzle/.env` og `dashboard/.env.docker.local`, se [Kommandoer](docs/teknik/kommandoer.md).
 
-### 5. Kun databasen (PostgreSQL med Drizzle, til udvikling)
+### 5. Databaseskema
 
-```bash
-cd postgres-drizzle
-cp .env.example .env     # kun i postgres-drizzle/. Skift adgangskoden i den nye .env
-docker compose up -d
-npm install
-npm run db:push
-npm run seed
-```
-
-I PowerShell skrives `npm.cmd` i stedet for `npm`. Flere kommandoer: [docs/teknik/kommandoer.md](docs/teknik/kommandoer.md). Fejl: [docs/teknik/fejlfinding.md](docs/teknik/fejlfinding.md).
+Collectoren opretter og opdaterer databaseskemaet med SQL-filerne i `postgres-drizzle/sql/`. Drizzle bruges til typer og indlæsning af målinger; brug ikke `npm run db:push`, da det kan fjerne views, triggere og rettigheder. Se [Drift](docs/teknik/drift.md) for skemaændringer og backup. Flere kommandoer: [Kommandoer](docs/teknik/kommandoer.md). Fejl: [Fejlfinding](docs/teknik/fejlfinding.md).
 
 ## Mappestruktur
 

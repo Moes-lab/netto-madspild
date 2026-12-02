@@ -9,13 +9,15 @@ data/*.json  ──seed.ts──▶  PostgreSQL (Docker)  ──▶  Tableau / N
 ## Første gang
 ```bash
 cp .env.example .env            # skift adgangskoden i .env (begge steder)
-npm install drizzle-orm postgres dotenv
-npm install -D drizzle-kit tsx typescript @types/node
-docker compose up -d            # start Postgres på port 5434
-npm run db:push                 # opret tabellerne ud fra src/db/schema.ts
+cd ..
+docker compose up -d --build    # collectoren anvender SQL-filerne i postgres-drizzle/sql/
+cd postgres-drizzle
+npm install
 npm run seed                    # læs alle målinger i ../data ind
 npm run db:studio               # se data i browseren
 ```
+
+Databaseskemaet vedligeholdes i `sql/` og anvendes af collectoren ved opstart. Brug ikke `npm run db:push`; se [Drift](../docs/teknik/drift.md) for skemaændringer og backup.
 
 ## Filer
 | Fil | Hvad den gør |
